@@ -8,6 +8,11 @@
     ".claude/skills/task/review-checklist.md",
     ".claude/skills/test-suite/SKILL.md",
     ".claude/skills/web-standards/SKILL.md",
-    "CLAUDE.md"
+    "CLAUDE.md",
+    "src/features/cart/CLAUDE.md",
+    "src/features/catalog/CLAUDE.md",
+    "src/features/checkout/CLAUDE.md",
+    "src/features/order/CLAUDE.md",
+    "src/features/product/CLAUDE.md"
   ]
 }

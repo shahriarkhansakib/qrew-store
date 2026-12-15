@@ -17,7 +17,7 @@ developers copy from.
 ## Structure
 
 - `src/main.tsx`, `src/App.tsx`: entry and routes.
-- `src/features/<feature>/`: one folder per feature (catalog, product, cart, checkout), each with its
+- `src/features/<feature>/`: one folder per feature (catalog, product, cart, checkout, order), each with its
   own `AGENTS.md` (`## What`, `## How`, `## Why`). No feature imports another feature's internals.
 - `src/lib/`: shared code (the copied client, formatting, config). Tests live in `__tests__/` next to
   the code.

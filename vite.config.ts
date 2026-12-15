@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -25,7 +26,7 @@ function requireEnv(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), requireEnv()],
+  plugins: [react(), tailwindcss(), requireEnv()],
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
     environment: 'node',

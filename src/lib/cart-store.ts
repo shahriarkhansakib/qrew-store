@@ -42,6 +42,20 @@ export function setQuantity(cart: Cart, variantId: string, quantity: number): Ca
   return cart.map((item) => (item.variantId === variantId ? { ...item, quantity: next } : item));
 }
 
+/** Sets new unit prices (minor units) by variant id. Returns the same cart when nothing changes. */
+export function applyPrices(cart: Cart, prices: Readonly<Record<string, number>>): Cart {
+  const changed = cart.some(
+    (item) => item.variantId in prices && prices[item.variantId] !== item.priceMinor,
+  );
+  if (!changed) return cart;
+  return cart.map((item) => {
+    const price = prices[item.variantId];
+    return price !== undefined && Number.isInteger(price) && price >= 0
+      ? { ...item, priceMinor: price }
+      : item;
+  });
+}
+
 export function removeLine(cart: Cart, variantId: string): Cart {
   return cart.some((item) => item.variantId === variantId)
     ? cart.filter((item) => item.variantId !== variantId)
@@ -131,6 +145,7 @@ export function createCartStore(storage: Storage | null) {
     setQuantity: (variantId: string, quantity: number) =>
       update(setQuantity(cart, variantId, quantity)),
     remove: (variantId: string) => update(removeLine(cart, variantId)),
+    updatePrices: (prices: Readonly<Record<string, number>>) => update(applyPrices(cart, prices)),
     clear: () => update([]),
   };
 }
