@@ -66,6 +66,48 @@ describe('createApi', () => {
         'https://api.example.test/v1/catalog/products/a%2Fb%20c',
       );
     });
+
+    it('exposes retryAfterSeconds from an integer Retry-After header', async () => {
+      mockFetch(
+        () =>
+          new Response(JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'Slow down' } }), {
+            status: 429,
+            headers: { 'Content-Type': 'application/json', 'Retry-After': '42' },
+          }),
+      );
+      const error = await createApi(config)
+        .catalog()
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(StorefrontError);
+      expect(error).toMatchObject({ status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 42 });
+    });
+
+    it('exposes retryAfterSeconds from an HTTP-date Retry-After header', async () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date('2026-12-15T12:00:00Z'));
+        mockFetch(
+          () =>
+            new Response(
+              JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'Slow down' } }),
+              {
+                status: 429,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Retry-After': 'Tue, 15 Dec 2026 12:00:30 GMT',
+                },
+              },
+            ),
+        );
+        const error = await createApi(config)
+          .catalog()
+          .catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(StorefrontError);
+        expect(error).toMatchObject({ status: 429, code: 'RATE_LIMITED', retryAfterSeconds: 30 });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe('error cases', () => {
@@ -85,21 +127,38 @@ describe('createApi', () => {
       expect(error).toMatchObject({ status: 409, code: 'INSUFFICIENT_STOCK' });
     });
 
-    it('turns a network failure into a ConnectionError', async () => {
+    it('turns a rejected fetch into a ConnectionError', async () => {
       mockFetch(() => {
         throw new TypeError('Failed to fetch');
       });
       await expect(createApi(config).catalog()).rejects.toBeInstanceOf(ConnectionError);
     });
 
-    it('turns a non-JSON error body into a ConnectionError', async () => {
+    it('turns a non-JSON error body into StorefrontError UNEXPECTED_RESPONSE', async () => {
       mockFetch(() => new Response('<html>Bad gateway</html>', { status: 502 }));
-      await expect(createApi(config).catalog()).rejects.toBeInstanceOf(ConnectionError);
+      const error = await createApi(config)
+        .catalog()
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(StorefrontError);
+      expect(error).toMatchObject({ status: 502, code: 'UNEXPECTED_RESPONSE' });
     });
 
-    it('turns an error body without an error object into a ConnectionError', async () => {
+    it('turns an error body without an error object into StorefrontError UNEXPECTED_RESPONSE', async () => {
       mockFetch(() => json({ message: 'nope' }, 500));
-      await expect(createApi(config).catalog()).rejects.toBeInstanceOf(ConnectionError);
+      const error = await createApi(config)
+        .catalog()
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(StorefrontError);
+      expect(error).toMatchObject({ status: 500, code: 'UNEXPECTED_RESPONSE' });
+    });
+
+    it('turns a 200 response with non-JSON body into StorefrontError UNEXPECTED_RESPONSE', async () => {
+      mockFetch(() => new Response('not json', { status: 200 }));
+      const error = await createApi(config)
+        .catalog()
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(StorefrontError);
+      expect(error).toMatchObject({ status: 200, code: 'UNEXPECTED_RESPONSE' });
     });
   });
 });

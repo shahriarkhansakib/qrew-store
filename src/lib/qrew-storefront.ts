@@ -1,5 +1,6 @@
 // Copied verbatim from section 3 ("Client") of docs/storefront-integration.md in
-// https://github.com/shahriarkhansakib/Qrew. Do not edit by hand: re-copy the whole section instead.
+// https://github.com/shahriarkhansakib/Qrew (commit 10b57c51b29324c4191508f7e817618756a81cfc).
+// Do not edit by hand: re-copy the whole section instead.
 export interface Catalog {
   storeName: string;
   currency: string;
@@ -47,9 +48,22 @@ export class StorefrontError extends Error {
     readonly code: string,
     message: string,
     readonly details: { field?: string; message: string }[] = [],
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
+    this.name = 'StorefrontError';
   }
+}
+
+function parseRetryAfter(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const trimmed = header.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const ms = Date.parse(trimmed);
+  if (!Number.isNaN(ms)) {
+    return Math.max(0, Math.ceil((ms - Date.now()) / 1000));
+  }
+  return undefined;
 }
 
 export function createStorefront(baseUrl: string, key: string) {
@@ -59,10 +73,54 @@ export function createStorefront(baseUrl: string, key: string) {
       credentials: 'omit',
       headers: { ...init.headers, 'X-Qrew-Storefront-Key': key },
     });
-    const body = await response.json();
+    const text = await response.text();
+    let body: unknown;
+    if (text.length > 0) {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        // Non-JSON body (for example an HTML proxy error page)
+      }
+    }
     if (!response.ok) {
-      const { code, message, details } = body.error;
-      throw new StorefrontError(response.status, code, message, details);
+      const retryAfterSeconds = parseRetryAfter(response.headers.get('Retry-After'));
+      const apiError =
+        typeof body === 'object' && body !== null && 'error' in body
+          ? (body as { error: unknown }).error
+          : undefined;
+      if (
+        typeof apiError === 'object' &&
+        apiError !== null &&
+        typeof (apiError as { code?: unknown }).code === 'string' &&
+        typeof (apiError as { message?: unknown }).message === 'string'
+      ) {
+        const { code, message, details } = apiError as {
+          code: string;
+          message: string;
+          details?: unknown;
+        };
+        throw new StorefrontError(
+          response.status,
+          code,
+          message,
+          Array.isArray(details) ? details : [],
+          retryAfterSeconds,
+        );
+      }
+      throw new StorefrontError(
+        response.status,
+        'UNEXPECTED_RESPONSE',
+        response.statusText || `Request failed with status ${response.status}`,
+        [],
+        retryAfterSeconds,
+      );
+    }
+    if (body === undefined) {
+      throw new StorefrontError(
+        response.status,
+        'UNEXPECTED_RESPONSE',
+        'Invalid JSON response from server',
+      );
     }
     return body as T;
   }

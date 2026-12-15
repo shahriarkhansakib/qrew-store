@@ -3,8 +3,12 @@ import { ConnectionError } from '../api';
 import { describeError, lineErrorsByVariant, parseLineErrors } from '../errors';
 import { StorefrontError } from '../qrew-storefront';
 
-const api = (status: number, code: string, details: { field?: string; message: string }[] = []) =>
-  new StorefrontError(status, code, 'server text', details);
+const api = (
+  status: number,
+  code: string,
+  details: { field?: string; message: string }[] = [],
+  retryAfterSeconds?: number,
+) => new StorefrontError(status, code, 'server text', details, retryAfterSeconds);
 
 describe('describeError', () => {
   describe('happy paths', () => {
@@ -37,6 +41,15 @@ describe('describeError', () => {
       );
       expect(info.lineErrors).toEqual({ 0: 'Only 2 left', 3: 'Only 1 left' });
       expect(info.fieldErrors).toEqual({});
+    });
+
+    it('shows the wait time when RATE_LIMITED includes retryAfterSeconds', () => {
+      expect(describeError(api(429, 'RATE_LIMITED', [], 45)).message).toBe(
+        'Too many attempts, try again in 45 seconds.',
+      );
+      expect(describeError(api(429, 'RATE_LIMITED', [], 1)).message).toBe(
+        'Too many attempts, try again in 1 second.',
+      );
     });
   });
 
@@ -78,6 +91,18 @@ describe('describeError', () => {
       expect(info.fieldErrors).toEqual({});
       expect(info.lineErrors).toEqual({});
     });
+
+    it('falls back to the generic rate-limit text when retryAfterSeconds is missing or zero', () => {
+      expect(describeError(api(429, 'RATE_LIMITED')).message).toBe(
+        'Too many attempts, try again in a minute.',
+      );
+      expect(describeError(api(429, 'RATE_LIMITED', [], 0)).message).toBe(
+        'Too many attempts, try again in a minute.',
+      );
+      expect(describeError(api(429, 'RATE_LIMITED', [], Number.NaN)).message).toBe(
+        'Too many attempts, try again in a minute.',
+      );
+    });
   });
 
   describe('error cases', () => {
@@ -92,6 +117,7 @@ describe('describeError', () => {
       ['PAYLOAD_TOO_LARGE', 413, /too large/],
       ['VALIDATION_ERROR', 422, /highlighted fields/],
       ['RATE_LIMITED', 429, /try again in a minute/],
+      ['UNEXPECTED_RESPONSE', 502, /could not reach the shop/],
     ])('maps %s to shopper text', (code, status, text) => {
       expect(describeError(api(status, code)).message).toMatch(text);
     });
