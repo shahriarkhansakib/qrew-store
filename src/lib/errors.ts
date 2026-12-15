@@ -1,0 +1,82 @@
+import { ConnectionError } from './api';
+import { StorefrontError } from './qrew-storefront';
+
+/** Checkout form fields an API error can point at. */
+export type FormField = 'name' | 'phone' | 'address' | 'district' | 'note';
+
+export interface ErrorInfo {
+  /** Shopper-facing text for the banner. */
+  message: string;
+  /** Messages to show next to form fields. */
+  fieldErrors: Partial<Record<FormField, string>>;
+  /** Messages to show on cart lines, keyed by the line's index in the request. */
+  lineErrors: Record<number, string>;
+  /** The cart holds something the store no longer sells: re-fetch it. */
+  refreshCart: boolean;
+  /** The saved idempotency key is no good: use a new one on the next attempt. */
+  discardKey: boolean;
+}
+
+const GENERIC = 'Something went wrong. Please try again.';
+
+const MESSAGES: Record<string, string> = {
+  STOREFRONT_KEY_INVALID: 'The shop is not available right now. Please try again later.',
+  STOREFRONT_ORIGIN_FORBIDDEN: 'The shop is not available right now. Please try again later.',
+  MODULE_NOT_ENABLED: 'The shop is not taking orders right now. Please try again later.',
+  TURNSTILE_FAILED:
+    'We could not confirm you are a person. Please complete the check and try again.',
+  PRODUCT_NOT_FOUND: 'Some items in your cart are no longer sold. Please review your cart.',
+  VARIANT_NOT_FOUND: 'Some items in your cart are no longer sold. Please review your cart.',
+  RECORD_ARCHIVED: 'Some items in your cart are no longer sold. Please review your cart.',
+  MALFORMED_REQUEST: GENERIC,
+  INSUFFICIENT_STOCK: 'Some items do not have enough stock. Please lower the quantity.',
+  IDEMPOTENCY_KEY_REUSED: 'Your cart changed since the last attempt. Please place the order again.',
+  PAYLOAD_TOO_LARGE: 'Your order is too large. Remove some items or shorten the note.',
+  VALIDATION_ERROR: 'Please check the highlighted fields.',
+  RATE_LIMITED: 'Too many attempts, try again in a minute.',
+};
+
+const REFRESH_CART = new Set(['PRODUCT_NOT_FOUND', 'VARIANT_NOT_FOUND', 'RECORD_ARCHIVED']);
+
+const FIELD_BY_PATH: Record<string, FormField> = {
+  'customer.name': 'name',
+  'customer.phone': 'phone',
+  address: 'address',
+  district: 'district',
+  note: 'note',
+};
+
+const LINE_PATH = /^lines\.(\d+)(\.|$)/;
+
+/** Turns anything the API wrapper can throw into what the UI needs to show. */
+export function describeError(error: unknown): ErrorInfo {
+  const info: ErrorInfo = {
+    message: GENERIC,
+    fieldErrors: {},
+    lineErrors: {},
+    refreshCart: false,
+    discardKey: false,
+  };
+
+  if (error instanceof ConnectionError) {
+    info.message = 'We could not reach the shop. Check your connection and try again.';
+    return info;
+  }
+  if (!(error instanceof StorefrontError)) return info;
+
+  info.message = MESSAGES[error.code] ?? GENERIC;
+  info.refreshCart = REFRESH_CART.has(error.code);
+  info.discardKey = error.code === 'IDEMPOTENCY_KEY_REUSED';
+
+  for (const detail of Array.isArray(error.details) ? error.details : []) {
+    const path = detail.field ?? '';
+    const line = LINE_PATH.exec(path);
+    if (line) {
+      info.lineErrors[Number(line[1])] ??= detail.message;
+      continue;
+    }
+    const field = FIELD_BY_PATH[path];
+    if (field) info.fieldErrors[field] ??= detail.message;
+  }
+  return info;
+}
