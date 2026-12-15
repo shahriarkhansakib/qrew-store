@@ -12,6 +12,7 @@
     "src/features/cart/CLAUDE.md",
     "src/features/catalog/CLAUDE.md",
     "src/features/checkout/CLAUDE.md",
+    "src/features/legal/CLAUDE.md",
     "src/features/order/CLAUDE.md",
     "src/features/product/CLAUDE.md"
   ]

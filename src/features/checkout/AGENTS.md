@@ -2,7 +2,7 @@
 
 ## What
 The checkout page `/checkout`: order summary, name, mobile, district, address, optional note, the
-Turnstile human check and Place order (guest, cash on delivery).
+Turnstile human check, links to `/terms` and `/privacy`, and Place order (guest, cash on delivery).
 
 ## How
 - `validate.ts` checks the form before any request: the API's limits (name 1 to 200, address 5 to 800,

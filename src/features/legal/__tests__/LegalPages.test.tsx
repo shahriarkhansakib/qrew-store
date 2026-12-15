@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Layout } from '../../../components/Layout';
+import { createApi } from '../../../lib/api';
+import { AppContext } from '../../../lib/app-context';
+import { createCartStore } from '../../../lib/cart-store';
+import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
+import { PrivacyPage } from '../PrivacyPage';
+import { TermsPage } from '../TermsPage';
+
+const config = {
+  apiUrl: 'https://api.example.test/v1',
+  storefrontKey: 'pk_live_placeholder',
+  turnstileSiteKey: 'site',
+  staffLoginUrl: 'https://admin.example.test/sign-in',
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+function setup(initialPath: string, catalogResponse: Response | Error | Promise<Response>) {
+  const fetchMock = vi.fn(() => {
+    if (catalogResponse instanceof Error) return Promise.reject(catalogResponse);
+    if (catalogResponse instanceof Promise) return catalogResponse.then((res) => res.clone());
+    return Promise.resolve(catalogResponse.clone());
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  const cart = createCartStore(new MemoryStorage());
+
+  render(
+    <AppContext value={{ config, api: createApi(config), cart }}>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </AppContext>,
+  );
+  return fetchMock;
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('Legal pages (/privacy and /terms)', () => {
+  describe('happy paths', () => {
+    it('fills storeName from catalog and states collected data, IP security checks, processors and deletion on /privacy', async () => {
+      setup('/privacy', json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
+
+      expect(await screen.findByRole('heading', { name: 'Privacy policy' })).toBeTruthy();
+      expect((await screen.findAllByText('Example Demo Shop')).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Mobile phone number/i)).toBeTruthy();
+      expect(screen.getByText(/Delivery address/i)).toBeTruthy();
+      expect(screen.getByText(/Order note/i)).toBeTruthy();
+      expect(screen.getByText(/IP addresses and basic browser\/device data/i)).toBeTruthy();
+      expect(screen.getAllByText(/rate limiting and abuse protection/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/receives, stores, and manages your order/i)).toBeTruthy();
+      expect(screen.getByText('Qrew')).toBeTruthy();
+      expect(screen.getByText(/Our hosting and security providers/i)).toBeTruthy();
+      expect(screen.getByText(/delete your personal details/i)).toBeTruthy();
+      expect(screen.getByText('[Business Address]')).toBeTruthy();
+      expect(screen.getAllByText('[Contact Email or Phone]').length).toBeGreaterThan(0);
+    });
+
+    it('fills storeName and currency from catalog on /terms with delivery and return placeholders', async () => {
+      setup('/terms', json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
+
+      expect(await screen.findByRole('heading', { name: 'Terms of sale' })).toBeTruthy();
+      expect(await screen.findByText('Example Demo Shop')).toBeTruthy();
+      expect(screen.getByText(/pay in cash when your order is delivered/i)).toBeTruthy();
+      expect(screen.getByText('BDT')).toBeTruthy();
+      expect(screen.getByText('[Delivery Area and Fee Terms]')).toBeTruthy();
+      expect(screen.getByText('[Return and Exchange Policy]')).toBeTruthy();
+    });
+
+    it('links to /privacy and /terms from the footer', () => {
+      setup('/privacy', json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
+
+      const footer = screen.getByRole('navigation', { name: 'Footer' });
+      const privacyLink = footer.querySelector('a[href="/privacy"]');
+      const termsLink = footer.querySelector('a[href="/terms"]');
+      expect(privacyLink?.textContent).toBe('Privacy policy');
+      expect(termsLink?.textContent).toBe('Terms of sale');
+    });
+  });
+
+  describe('edge cases', () => {
+    it('shows neutral text while catalog is loading and swaps in storeName when ready', async () => {
+      let resolveCatalog: (res: Response) => void = () => {};
+      setup(
+        '/privacy',
+        new Promise<Response>((resolve) => {
+          resolveCatalog = resolve;
+        }),
+      );
+
+      expect(screen.getAllByText('this store').length).toBeGreaterThan(0);
+      expect(screen.queryByText('[Business Name]')).toBeNull();
+
+      resolveCatalog(json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
+      expect((await screen.findAllByText('Example Demo Shop')).length).toBeGreaterThan(0);
+      expect(screen.queryByText('this store')).toBeNull();
+    });
+
+    it('shows [Business Name] and [Store Currency] placeholders only when catalog returns blank values', async () => {
+      setup('/terms', json({ storeName: '   ', currency: '  ', categories: [] }));
+
+      expect(await screen.findByText('[Business Name]')).toBeTruthy();
+      expect(screen.getByText('[Store Currency]')).toBeTruthy();
+    });
+
+    it('renders long and Bangla store names safely', async () => {
+      const banglaName = 'বাংলা উদাহরণ দোকান — Long Store Name';
+      setup('/terms', json({ storeName: banglaName, currency: 'BDT', categories: [] }));
+
+      expect(await screen.findByText(banglaName)).toBeTruthy();
+    });
+  });
+
+  describe('error cases', () => {
+    it('renders /privacy with neutral text instead of [Business Name] when the catalog request fails', async () => {
+      setup('/privacy', new TypeError('Failed to fetch'));
+
+      expect(await screen.findByRole('heading', { name: 'Privacy policy' })).toBeTruthy();
+      await waitFor(() => expect(screen.getAllByText('this store').length).toBeGreaterThan(0));
+      expect(screen.queryByText('[Business Name]')).toBeNull();
+    });
+
+    it('renders /terms with neutral text instead of template markers on a 429 rate-limit error', async () => {
+      setup('/terms', json({ error: { code: 'RATE_LIMITED', message: 'slow down' } }, 429));
+
+      expect(await screen.findByRole('heading', { name: 'Terms of sale' })).toBeTruthy();
+      await waitFor(() => expect(screen.getByText('this store')).toBeTruthy());
+      expect(screen.getByText("the store's currency")).toBeTruthy();
+      expect(screen.queryByText('[Business Name]')).toBeNull();
+      expect(screen.queryByText('[Store Currency]')).toBeNull();
+    });
+  });
+});

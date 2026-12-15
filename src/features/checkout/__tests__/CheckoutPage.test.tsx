@@ -158,6 +158,16 @@ describe('CheckoutPage', () => {
       expect(cart.getSnapshot()).toEqual([]);
       expect(sessionStorage.length).toBe(0);
     });
+
+    it('links to the terms and privacy policy from the checkout form', async () => {
+      setup([]);
+      await ready();
+      expect(screen.getByText(/By placing the order you agree to the/i)).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'terms' }).getAttribute('href')).toBe('/terms');
+      expect(screen.getByRole('link', { name: 'privacy policy' }).getAttribute('href')).toBe(
+        '/privacy',
+      );
+    });
   });
 
   describe('edge cases', () => {

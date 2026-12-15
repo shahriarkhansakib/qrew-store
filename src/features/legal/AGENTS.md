@@ -1,0 +1,14 @@
+# legal
+
+## What
+Template `/privacy` and `/terms` pages for client stores: plain-language privacy policy and cash-on-delivery terms of sale with clearly marked placeholders.
+
+## How
+- `legal-details.ts` holds all editable template placeholders (`LEGAL_DETAILS`) in one object so a client store updates one file instead of editing JSX across pages.
+- `LegalLayout.tsx` provides the shared single-column layout (`useStoreIdentity`, `Placeholder`, `DetailValue`, `BusinessName`, `LegalLayout`), loading `api.catalog()` via `useAsync` to fill `storeName` and `currency`.
+- While `api.catalog()` is loading or fails, `useStoreIdentity` uses neutral wording (`"this store"` / `"the store's currency"`) so live shoppers never see `[Business Name]` flash or stick on error; bracketed placeholders appear only when the API responds with an empty value.
+- `PrivacyPage.tsx` states what is collected (`name`, `phone`, `address`, `district`, `note`, local cart/retry storage, plus IP addresses and basic browser/device data for Turnstile bot checks and Qrew API rate limiting), why, who processes it (the shop, Qrew storing and managing orders on the shop's behalf, hosting/security providers), and how to request deletion.
+- `TermsPage.tsx` covers guest cash-on-delivery ordering, confirmation calls, delivery placeholders, and cancellation/return placeholders.
+
+## Why
+Every storefront collects personal delivery details and processes IP/browser security signals, so it needs accurate legal pages before launch. Keeping placeholders in `legal-details.ts` and neutral fallback text during loading/error avoids flashing template markers to shoppers on live stores while surfacing empty store configuration to operators.
