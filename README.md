@@ -1,1 +1,51 @@
-# qrew-store.
+# qrew-store
+
+A reference shop website for the **Qrew Storefront API**. It shows a shop's catalogue and takes
+**guest cash-on-delivery orders**, which land in the shop's Orders in Qrew. It is built exactly the
+way a client's own website would be: a static single-page app that calls the API from the browser
+with a publishable key.
+
+It serves three purposes: testing the whole order flow end to end, proving Qrew's integration guide
+(`docs/storefront-integration.md` in the Qrew repo), and giving client developers working code to copy.
+
+## Run locally
+
+Requirements: Node 22 and pnpm (`corepack enable`).
+
+```sh
+pnpm install
+cp .env.example .env.local   # then fill in VITE_QREW_STOREFRONT_KEY
+pnpm dev                     # http://localhost:5173
+```
+
+You need a running Qrew API and a storefront channel whose allowed origin is
+`http://localhost:5173`. Locally, use Cloudflare's Turnstile test site key `1x00000000000000000000AA`,
+which always passes.
+
+## Configuration
+
+| Variable                   | What it is                                              |
+| -------------------------- | ------------------------------------------------------- |
+| `VITE_QREW_API_URL`        | Storefront API base URL, ending in `/api/storefront/v1` |
+| `VITE_QREW_STOREFRONT_KEY` | The channel's publishable key (`pk_live_…`)             |
+| `VITE_TURNSTILE_SITE_KEY`  | Cloudflare Turnstile site key                           |
+| `VITE_STAFF_LOGIN_URL`     | The admin sign-in page for shop staff                   |
+
+All four are **public**: they are built into the JavaScript every visitor downloads. Nothing secret
+belongs in this repository.
+
+## Deploy (Cloudflare Pages)
+
+1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → pick
+   this repository.
+2. Build settings: framework preset **None**, build command `pnpm build`, output directory `dist`.
+   Add the environment variable `NODE_VERSION` = `22`.
+3. Add the four `VITE_*` variables above for **Production** (and **Preview** if you use previews).
+4. **Save and Deploy.** `public/_redirects` sends every route to `index.html`, so deep links work.
+5. Give the Qrew operator the resulting `https://<project>.pages.dev` origin: it must be added to the
+   storefront channel's allowed origins and to the Turnstile widget's hostnames.
+
+## Working on this repository
+
+Changes start from an issue and go through a draft pull request. The rules for people and agents are
+in [`AGENTS.md`](AGENTS.md).
