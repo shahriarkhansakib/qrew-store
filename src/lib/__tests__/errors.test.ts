@@ -50,6 +50,12 @@ describe('describeError', () => {
       },
     );
 
+    it('always asks for a Turnstile reset', () => {
+      expect(describeError(api(422, 'VALIDATION_ERROR')).resetTurnstile).toBe(true);
+      expect(describeError(new ConnectionError()).resetTurnstile).toBe(true);
+      expect(describeError('boom').resetTurnstile).toBe(true);
+    });
+
     it('asks for a new idempotency key only when the key was reused', () => {
       expect(describeError(api(409, 'IDEMPOTENCY_KEY_REUSED')).discardKey).toBe(true);
       expect(describeError(api(422, 'VALIDATION_ERROR')).discardKey).toBe(false);

@@ -38,11 +38,14 @@ export function addLine(cart: Cart, line: Omit<CartLine, 'quantity'>, quantity =
 export function setQuantity(cart: Cart, variantId: string, quantity: number): Cart {
   const next = Number.isFinite(quantity) ? clamp(quantity) : 0;
   if (next === 0) return removeLine(cart, variantId);
+  if (!cart.some((item) => item.variantId === variantId)) return cart;
   return cart.map((item) => (item.variantId === variantId ? { ...item, quantity: next } : item));
 }
 
 export function removeLine(cart: Cart, variantId: string): Cart {
-  return cart.filter((item) => item.variantId !== variantId);
+  return cart.some((item) => item.variantId === variantId)
+    ? cart.filter((item) => item.variantId !== variantId)
+    : cart;
 }
 
 /** Sum of price times quantity in minor units. Integer arithmetic only. */

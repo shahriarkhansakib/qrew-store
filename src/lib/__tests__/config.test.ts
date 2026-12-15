@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readConfig } from '../config';
-import { missingEnv, REQUIRED_ENV } from '../config-check';
+import { invalidUrlEnv, missingEnv, REQUIRED_ENV } from '../config-check';
 
 const valid = {
   VITE_QREW_API_URL: 'https://api.example.test/api/storefront/v1',
@@ -44,6 +44,22 @@ describe('missingEnv', () => {
       expect(missingEnv({ ...valid, VITE_QREW_API_URL: undefined })).toEqual(['VITE_QREW_API_URL']);
       expect(missingEnv({ ...valid, VITE_QREW_API_URL: true })).toEqual(['VITE_QREW_API_URL']);
     });
+  });
+});
+
+describe('invalidUrlEnv', () => {
+  it('accepts valid http(s) URLs', () => {
+    expect(invalidUrlEnv(valid)).toEqual([]);
+  });
+
+  it('ignores unset values: missingEnv reports those', () => {
+    expect(invalidUrlEnv({})).toEqual([]);
+  });
+
+  it('names a URL variable that is not http(s)', () => {
+    expect(
+      invalidUrlEnv({ ...valid, VITE_QREW_API_URL: 'foo', VITE_STAFF_LOGIN_URL: 'ftp://x' }),
+    ).toEqual(['VITE_QREW_API_URL', 'VITE_STAFF_LOGIN_URL']);
   });
 });
 

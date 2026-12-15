@@ -1,4 +1,4 @@
-import { missingEnv } from './config-check';
+import { invalidUrlEnv, missingEnv } from './config-check';
 
 export interface Config {
   /** Storefront API base URL without a trailing slash. */
@@ -14,15 +14,6 @@ export class ConfigError extends Error {
   }
 }
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const { protocol } = new URL(value);
-    return protocol === 'https:' || protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
-
 /** Reads and validates the `VITE_*` values. Throws a `ConfigError` naming every problem. */
 export function readConfig(env: Record<string, unknown> = import.meta.env): Config {
   const problems = missingEnv(env).map((name) => `${name} is not set`);
@@ -31,10 +22,7 @@ export function readConfig(env: Record<string, unknown> = import.meta.env): Conf
 
   const apiUrl = text('VITE_QREW_API_URL').replace(/\/+$/, '');
   const staffLoginUrl = text('VITE_STAFF_LOGIN_URL');
-  if (apiUrl && !isHttpUrl(apiUrl)) problems.push('VITE_QREW_API_URL is not an http(s) URL');
-  if (staffLoginUrl && !isHttpUrl(staffLoginUrl)) {
-    problems.push('VITE_STAFF_LOGIN_URL is not an http(s) URL');
-  }
+  for (const name of invalidUrlEnv(env)) problems.push(`${name} is not an http(s) URL`);
   if (problems.length > 0) throw new ConfigError(problems);
 
   return {

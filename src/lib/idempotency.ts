@@ -33,7 +33,10 @@ function hash(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-/** Same order, same fingerprint: line order and surrounding spaces do not matter. */
+/**
+ * Hash the values exactly as they will be sent (callers pass the normalised phone and trimmed text),
+ * so two different request bodies never share a key.
+ * Same order, same fingerprint: line order and surrounding spaces do not matter. */
 export function fingerprint(order: OrderDetails): string {
   const lines = order.lines
     .map(({ variantId, quantity }) => [variantId, quantity] as const)

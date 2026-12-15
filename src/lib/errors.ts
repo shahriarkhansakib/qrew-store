@@ -13,6 +13,8 @@ export interface ErrorInfo {
   lineErrors: Record<number, string>;
   /** The cart holds something the store no longer sells: re-fetch it. */
   refreshCart: boolean;
+  /** Always true: reset the Turnstile widget and wait for a new token before the next attempt. */
+  resetTurnstile: true;
   /** The saved idempotency key is no good: use a new one on the next attempt. */
   discardKey: boolean;
 }
@@ -55,6 +57,7 @@ export function describeError(error: unknown): ErrorInfo {
     fieldErrors: {},
     lineErrors: {},
     refreshCart: false,
+    resetTurnstile: true,
     discardKey: false,
   };
 

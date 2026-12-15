@@ -117,8 +117,10 @@ describe('cart logic', () => {
       expect(setQuantity(addLine([], shirt), shirt.variantId, Number.NaN)).toEqual([]);
     });
 
-    it('leaves the cart alone when removing an unknown variant', () => {
-      expect(removeLine(addLine([], shirt), 'nope')).toHaveLength(1);
+    it('returns the same cart for an unknown variant', () => {
+      const cart = addLine([], shirt);
+      expect(removeLine(cart, 'nope')).toBe(cart);
+      expect(setQuantity(cart, 'nope', 3)).toBe(cart);
     });
   });
 });
