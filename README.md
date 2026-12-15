@@ -48,9 +48,9 @@ belongs in this repository.
 ## Legal pages (`/privacy` and `/terms`)
 
 The privacy policy and terms of sale pages in `src/features/legal/` are **templates, not legal
-advice**. Before launching a store, replace every bracketed placeholder (address, contact details,
-delivery terms, cancellation and return rules) with your own business terms and have them reviewed
-as needed.
+advice**. Before launching a store, replace every placeholder in
+`src/features/legal/legal-details.ts` (address, contact details, delivery terms, cancellation and
+return rules) with your own business terms and have them reviewed as needed.
 
 ## Working on this repository
 
