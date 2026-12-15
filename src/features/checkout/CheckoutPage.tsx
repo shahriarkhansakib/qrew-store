@@ -1,11 +1,14 @@
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { LineStatusNote } from '../../components/LineStatusNote';
 import { Empty } from '../../components/States';
 import { useApp, useCartLines } from '../../lib/app-context';
+import { isBlocking } from '../../lib/cart-refresh';
 import { toCheckoutLines, totalMinor } from '../../lib/cart-store';
 import { describeError, type FormField, lineErrorsByVariant } from '../../lib/errors';
 import { clearAttempt, keyForOrder } from '../../lib/idempotency';
 import { formatPrice } from '../../lib/qrew-storefront';
+import { useCartRefresh } from '../../lib/use-cart-refresh';
 import { Turnstile } from './Turnstile';
 import { type CheckoutForm, emptyForm, NOTE_MAX, validateCheckout } from './validate';
 
@@ -21,6 +24,8 @@ export function CheckoutPage() {
   const { api, cart, config } = useApp();
   const lines = useCartLines();
   const navigate = useNavigate();
+  // Prices and availability are re-checked against the API when checkout opens.
+  const refresh = useCartRefresh();
 
   const [form, setForm] = useState<CheckoutForm>(emptyForm);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -48,7 +53,7 @@ export function CheckoutPage() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || refresh.blocked) return;
 
     const { values, errors } = validateCheckout(form);
     setFieldErrors(errors);
@@ -132,6 +137,17 @@ export function CheckoutPage() {
       <p className="mt-1 text-sm text-stone-600">Cash on delivery. No payment is taken online.</p>
 
       <h2 className="mt-4 font-semibold">Your order</h2>
+      <div aria-live="polite" className="text-sm text-stone-600">
+        {refresh.checking && <p>Checking prices and availability…</p>}
+        {!refresh.checking && refresh.unchecked && (
+          <p>
+            We could not check some items.{' '}
+            <button type="button" onClick={refresh.recheck} className="underline">
+              Try again
+            </button>
+          </p>
+        )}
+      </div>
       <ul className="mt-2 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white text-sm">
         {lines.map((line) => (
           <li key={line.variantId} className="p-3">
@@ -142,6 +158,16 @@ export function CheckoutPage() {
               </span>
               <span>{formatPrice(line.priceMinor * line.quantity, line.currency)}</span>
             </div>
+            <LineStatusNote status={refresh.statuses[line.variantId]} currency={line.currency} />
+            {isBlocking(refresh.statuses[line.variantId]) && (
+              <button
+                type="button"
+                onClick={() => cart.remove(line.variantId)}
+                className="btn btn-primary mt-2"
+              >
+                Remove {line.productName}
+              </button>
+            )}
             {lineErrors[line.variantId] && (
               <p className="mt-1 text-red-700">
                 {lineErrors[line.variantId]}{' '}
@@ -196,9 +222,15 @@ export function CheckoutPage() {
           </p>
         )}
 
+        {refresh.blocked && (
+          <p role="alert" className="mt-4 text-sm text-red-700">
+            Remove the items marked above to place your order.
+          </p>
+        )}
+
         <button
           type="submit"
-          disabled={submitting || !token}
+          disabled={submitting || !token || refresh.blocked}
           className="btn btn-primary mt-4 w-full"
         >
           {submitting ? 'Placing order…' : 'Place order'}

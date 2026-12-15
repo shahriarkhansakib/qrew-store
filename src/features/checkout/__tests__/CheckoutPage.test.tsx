@@ -45,8 +45,32 @@ let turnstile: {
 let fetchMock: ReturnType<typeof vi.fn>;
 let cart: ReturnType<typeof createCartStore>;
 
-function setup(responses: Response[]) {
-  fetchMock = vi.fn(() => Promise.resolve(responses.shift() ?? placed()));
+const productBody = (variants: unknown[]) => ({
+  id: 'p1',
+  name: 'Cotton shirt',
+  fields: {},
+  optionNames: [],
+  images: [],
+  variants,
+});
+const shirtVariant = (over: Record<string, unknown> = {}) => ({
+  id: 'v1',
+  options: {},
+  priceMinor: 25000,
+  currency: 'BDT',
+  available: true,
+  ...over,
+});
+
+/** `responses` answer POST /checkout in order (an Error rejects like a network failure). `product` answers the cart re-check. */
+function setup(
+  responses: (Response | Error)[],
+  product: () => Response | Error = () => json(productBody([shirtVariant()])),
+) {
+  fetchMock = vi.fn((url: string) => {
+    const next = url.includes('/catalog/products/') ? product() : (responses.shift() ?? placed());
+    return next instanceof Error ? Promise.reject(next) : Promise.resolve(next.clone());
+  });
   vi.stubGlobal('fetch', fetchMock);
   cart = createCartStore(new MemoryStorage());
   cart.add(shirt, 2);
@@ -97,8 +121,14 @@ function fillForm() {
 const giveToken = (token: string) => act(() => widgets.at(-1)?.callback(token));
 const placeButton = () => screen.getByRole('button', { name: /place order/i }) as HTMLButtonElement;
 const placeOrder = () => fireEvent.click(screen.getByRole('button', { name: /place order/i }));
+/** Calls to POST /checkout only: the cart re-check also uses fetch. */
+const checkoutCalls = () =>
+  fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/checkout')) as [
+    string,
+    RequestInit,
+  ][];
 const sentKey = (call: number) =>
-  (fetchMock.mock.calls[call] as [string, RequestInit])[1].headers as Record<string, string>;
+  (checkoutCalls()[call] as [string, RequestInit])[1].headers as Record<string, string>;
 
 async function ready() {
   await waitFor(() => expect(turnstile.render).toHaveBeenCalled());
@@ -114,7 +144,7 @@ describe('CheckoutPage', () => {
       placeOrder();
 
       await screen.findByText('Order placed');
-      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const [url, init] = checkoutCalls()[0] as [string, RequestInit];
       expect(url).toBe('https://api.example.test/v1/checkout');
       expect(sentKey(0)['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
       expect(JSON.parse(String(init.body))).toMatchObject({
@@ -143,7 +173,7 @@ describe('CheckoutPage', () => {
       giveToken('tok-1');
       placeOrder();
       expect(await screen.findByText('Enter your name.')).toBeTruthy();
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(checkoutCalls()).toHaveLength(0);
     });
 
     it('reuses the key on retry of the same order and uses a new one when details change', async () => {
@@ -156,20 +186,19 @@ describe('CheckoutPage', () => {
 
       giveToken('tok-2');
       placeOrder();
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(checkoutCalls()).toHaveLength(2));
       expect(sentKey(1)['Idempotency-Key']).toBe(sentKey(0)['Idempotency-Key']);
       await screen.findByText('Something went wrong. Please try again.');
 
       type('Delivery address', '2 Another Road');
       giveToken('tok-3');
       placeOrder();
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+      await waitFor(() => expect(checkoutCalls()).toHaveLength(3));
       expect(sentKey(2)['Idempotency-Key']).not.toBe(sentKey(0)['Idempotency-Key']);
     });
 
     it('keeps the key after a network failure so a reload cannot create a second order', async () => {
-      setup([]);
-      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      setup([new TypeError('Failed to fetch')]);
       await ready();
       fillForm();
       giveToken('tok-1');
@@ -240,6 +269,68 @@ describe('CheckoutPage', () => {
       placeOrder();
       await screen.findByText(/cart changed/i);
       expect(sessionStorage.length).toBe(0);
+    });
+  });
+});
+
+describe('CheckoutPage cart re-check', () => {
+  describe('happy paths', () => {
+    it('saves a changed price into the cart and tells the shopper what changed', async () => {
+      setup([], () => json(productBody([shirtVariant({ priceMinor: 30000 })])));
+      expect(await screen.findByText(/Price changed from .*250.* to .*300/)).toBeTruthy();
+      expect(cart.getSnapshot()[0]?.priceMinor).toBe(30000);
+      await ready();
+      giveToken('tok-1');
+      expect(placeButton().disabled).toBe(false);
+    });
+  });
+
+  describe('edge cases', () => {
+    it('shows nothing extra when nothing changed', async () => {
+      setup([]);
+      await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
+      expect(screen.queryByText(/Price changed|No longer sold|Sold out/)).toBeNull();
+    });
+
+    it('lets the shopper order when the check failed, and offers a retry', async () => {
+      setup([], () => new TypeError('Failed to fetch'));
+      expect(await screen.findByText(/could not check some items/i)).toBeTruthy();
+      await ready();
+      fillForm();
+      giveToken('tok-1');
+      expect(placeButton().disabled).toBe(false);
+      expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();
+    });
+  });
+
+  describe('error cases', () => {
+    it('marks a variant that is gone and blocks Place order until it is removed', async () => {
+      setup([], () => json(productBody([shirtVariant({ id: 'other' })])));
+      expect(await screen.findByText(/No longer sold/)).toBeTruthy();
+      await ready();
+      giveToken('tok-1');
+      expect(placeButton().disabled).toBe(true);
+
+      fireEvent.click(screen.getByRole('button', { name: /remove cotton shirt/i }));
+      await screen.findByText('Your cart is empty');
+      expect(cart.getSnapshot()).toEqual([]);
+    });
+
+    it('treats a product the API no longer has (404) as gone', async () => {
+      setup([], () => apiError(404, 'PRODUCT_NOT_FOUND'));
+      expect(await screen.findByText(/No longer sold/)).toBeTruthy();
+      await ready();
+      giveToken('tok-1');
+      expect(placeButton().disabled).toBe(true);
+    });
+
+    it('blocks a sold-out line', async () => {
+      setup([], () => json(productBody([shirtVariant({ available: false })])));
+      expect(await screen.findByText(/Sold out/)).toBeTruthy();
+      await ready();
+      giveToken('tok-1');
+      expect(placeButton().disabled).toBe(true);
+      expect(await screen.findByText(/Remove the items marked above/)).toBeTruthy();
     });
   });
 });

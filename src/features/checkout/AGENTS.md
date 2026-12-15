@@ -5,7 +5,11 @@ The checkout page `/checkout`: order summary, name, mobile, district, address, o
 Turnstile human check and Place order (guest, cash on delivery).
 
 ## How
-- `validate.ts` checks the form before any request (phone via `src/lib/phone.ts`, sent as `01XXXXXXXXX`).
+- `validate.ts` checks the form before any request: the API's limits (name 1 to 200, address 5 to 800,
+  district 2 to 100 characters, after trimming) with plain messages, and the phone via
+  `src/lib/phone.ts` (sent as `01XXXXXXXXX`).
+- `useCartRefresh()` re-checks prices and availability when the page opens (same logic as the cart).
+  Gone or sold-out lines show a Remove button and block Place order until removed.
 - `CheckoutPage.tsx` gets the key from `keyForOrder` (`src/lib/idempotency.ts`: kept in `sessionStorage`,
   reused while cart and details are unchanged, new when they change), calls `api.checkout`, and on
   success calls `clearAttempt`, clears the cart and goes to `/order/:orderNumber`.
