@@ -20,6 +20,8 @@ export interface ErrorInfo {
 }
 
 const GENERIC = 'Something went wrong. Please try again.';
+const COULD_NOT_REACH = 'We could not reach the shop. Check your connection and try again.';
+const RATE_LIMITED_FALLBACK = 'Too many attempts, try again in a minute.';
 
 const MESSAGES: Record<string, string> = {
   STOREFRONT_KEY_INVALID: 'The shop is not available right now. Please try again later.',
@@ -35,7 +37,8 @@ const MESSAGES: Record<string, string> = {
   IDEMPOTENCY_KEY_REUSED: 'Your cart changed since the last attempt. Please place the order again.',
   PAYLOAD_TOO_LARGE: 'Your order is too large. Remove some items or shorten the note.',
   VALIDATION_ERROR: 'Please check the highlighted fields.',
-  RATE_LIMITED: 'Too many attempts, try again in a minute.',
+  RATE_LIMITED: RATE_LIMITED_FALLBACK,
+  UNEXPECTED_RESPONSE: COULD_NOT_REACH,
 };
 
 const REFRESH_CART = new Set(['PRODUCT_NOT_FOUND', 'VARIANT_NOT_FOUND', 'RECORD_ARCHIVED']);
@@ -80,6 +83,17 @@ export function parseLineErrors(state: unknown): Record<string, string> {
   );
 }
 
+function rateLimitMessage(retryAfterSeconds: number | undefined): string {
+  if (
+    typeof retryAfterSeconds === 'number' &&
+    Number.isFinite(retryAfterSeconds) &&
+    retryAfterSeconds > 0
+  ) {
+    return `Too many attempts, try again in ${retryAfterSeconds} ${retryAfterSeconds === 1 ? 'second' : 'seconds'}.`;
+  }
+  return RATE_LIMITED_FALLBACK;
+}
+
 /** Turns anything the API wrapper can throw into what the UI needs to show. */
 export function describeError(error: unknown): ErrorInfo {
   const info: ErrorInfo = {
@@ -92,12 +106,15 @@ export function describeError(error: unknown): ErrorInfo {
   };
 
   if (error instanceof ConnectionError) {
-    info.message = 'We could not reach the shop. Check your connection and try again.';
+    info.message = COULD_NOT_REACH;
     return info;
   }
   if (!(error instanceof StorefrontError)) return info;
 
-  info.message = MESSAGES[error.code] ?? GENERIC;
+  info.message =
+    error.code === 'RATE_LIMITED'
+      ? rateLimitMessage(error.retryAfterSeconds)
+      : (MESSAGES[error.code] ?? GENERIC);
   info.refreshCart = REFRESH_CART.has(error.code);
   info.discardKey = error.code === 'IDEMPOTENCY_KEY_REUSED';
 

@@ -1,7 +1,7 @@
 import type { Config } from './config';
 import { createStorefront, StorefrontError } from './qrew-storefront';
 
-/** The request never produced a usable API answer: offline, blocked, or a non-JSON body. */
+/** The request failed before producing an HTTP response (offline, blocked, or aborted). */
 export class ConnectionError extends Error {
   constructor(options?: { cause: unknown }) {
     super('Could not reach the shop', options);
@@ -9,8 +9,8 @@ export class ConnectionError extends Error {
 }
 
 /**
- * The verbatim client throws whatever `fetch` and `JSON.parse` throw. Callers should only ever see
- * a `StorefrontError` (the API answered with an error) or a `ConnectionError`.
+ * Turns rejected `fetch` or stream-read failures into `ConnectionError` so callers only ever see
+ * a `StorefrontError` (including `UNEXPECTED_RESPONSE`) or a `ConnectionError`.
  */
 async function guard<T>(run: () => Promise<T>): Promise<T> {
   try {
