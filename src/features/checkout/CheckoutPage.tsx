@@ -53,7 +53,7 @@ export function CheckoutPage() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || refresh.blocked) return;
+    if (submitting || refresh.blocked || refresh.checking) return;
 
     const { values, errors } = validateCheckout(form);
     setFieldErrors(errors);
@@ -230,7 +230,7 @@ export function CheckoutPage() {
 
         <button
           type="submit"
-          disabled={submitting || !token || refresh.blocked}
+          disabled={submitting || !token || refresh.blocked || refresh.checking}
           className="btn btn-primary mt-4 w-full"
         >
           {submitting ? 'Placing order…' : 'Place order'}

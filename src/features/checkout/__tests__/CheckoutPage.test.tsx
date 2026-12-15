@@ -65,11 +65,13 @@ const shirtVariant = (over: Record<string, unknown> = {}) => ({
 /** `responses` answer POST /checkout in order (an Error rejects like a network failure). `product` answers the cart re-check. */
 function setup(
   responses: (Response | Error)[],
-  product: () => Response | Error = () => json(productBody([shirtVariant()])),
+  product: () => Response | Error | Promise<Response> = () => json(productBody([shirtVariant()])),
 ) {
   fetchMock = vi.fn((url: string) => {
     const next = url.includes('/catalog/products/') ? product() : (responses.shift() ?? placed());
-    return next instanceof Error ? Promise.reject(next) : Promise.resolve(next.clone());
+    if (next instanceof Error) return Promise.reject(next);
+    if (next instanceof Promise) return next.then((response) => response.clone());
+    return Promise.resolve(next.clone());
   });
   vi.stubGlobal('fetch', fetchMock);
   cart = createCartStore(new MemoryStorage());
@@ -286,6 +288,18 @@ describe('CheckoutPage cart re-check', () => {
   });
 
   describe('edge cases', () => {
+    it('keeps Place order disabled while prices are still being checked', async () => {
+      let finish: (response: Response) => void = () => {};
+      setup([], () => new Promise<Response>((resolve) => (finish = resolve)));
+      await ready();
+      giveToken('tok-1');
+      expect(screen.getByText(/Checking prices/)).toBeTruthy();
+      expect(placeButton().disabled).toBe(true);
+
+      await act(async () => finish(json(productBody([shirtVariant()]))));
+      await waitFor(() => expect(placeButton().disabled).toBe(false));
+    });
+
     it('shows nothing extra when nothing changed', async () => {
       setup([]);
       await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
