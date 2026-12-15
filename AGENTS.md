@@ -50,15 +50,17 @@ developers copy from.
 
 ## Git
 
-Trunk-based: `main` is the only long-lived branch. **Issue → branch `<type>/<issue>-<slug>` → plan on
-the issue → draft PR into `main` → CI → the owner squash-merges.** Conventional commits
-(`feat(cart): merge repeated variants`). Bring in `main` by merging it into your branch.
+Trunk-based: `main` is the only long-lived branch. **Issue → branch `<type>/<issue>-<slug>` from
+`origin/main` → plan on the issue → draft PR into `main` → CI → the owner squash-merges.** Issues run
+in parallel, each in a worktree the owner creates and removes. Conventional commits
+(`feat(cart): merge repeated variants`). Bring in `main` with `git fetch origin && git merge origin/main`.
 
 ### Hard rules (agents)
 
 Never merge, approve or mark a PR ready; never push to `main`; never force-push; never rebase; never
 `git reset --hard`; never discard someone's local work (`git restore .`, `git checkout -- .`,
-`git clean -f`, `git stash drop`/`clear`, `git branch -D`); never delete remote branches; never skip
+`git clean -f`, `git stash drop`/`clear`, `git branch -D`); never remove or move a worktree; never
+delete remote branches; never skip
 hooks (`--no-verify`); never commit `.env` files or secrets. **No AI attribution** in commits, PR
 titles or PR descriptions. Never tick "I can explain every line" in a PR: the human reviewer does.
 
