@@ -18,12 +18,19 @@ narrow the plan).
 - The latest comment says blocked or waiting on the owner.
 - The issue has no **Acceptance criteria**, or they are empty. Ask the owner to add them and stop.
 
-## 3. Branch from an up-to-date `main`
+## 3. Branch from the latest `origin/main`
 ```sh
-git switch main && git pull --ff-only && git switch -c <type>/<n>-<slug>
+git fetch origin && git switch -c <type>/<n>-<slug> origin/main
 ```
-`<type>` is `feat|fix|chore|docs|refactor|test`; `<slug>` is two to four words from the title. To
-resume, switch to the branch and `git merge main`. Never reuse a merged PR's branch.
+`<type>` is `feat|fix|chore|docs|refactor|test`; `<slug>` is two to four words from the title.
+Never branch from a local `main`: in a worktree it is usually checked out elsewhere. Keep a clean
+branch the owner already created for this issue. To resume, switch to the branch and
+`git merge origin/main`. Never reuse a merged PR's branch.
+
+**Worktrees** (issues run in parallel, one worktree each, created and removed by the owner): stay in
+this folder and never touch another worktree; `.env*` files are not copied (ask the owner); start
+`pnpm dev` on a free port if 5173 is taken; `git stash` is shared, so never pop another issue's
+stash; run `pnpm install` if `node_modules` is missing.
 
 ## 4. Plan, post it, continue
 Read only the code the issue touches, the nearest `AGENTS.md` of each folder you will edit, and the
