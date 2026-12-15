@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConnectionError } from '../api';
-import { describeError } from '../errors';
+import { describeError, lineErrorsByVariant, parseLineErrors } from '../errors';
 import { StorefrontError } from '../qrew-storefront';
 
 const api = (status: number, code: string, details: { field?: string; message: string }[] = []) =>
@@ -117,4 +117,40 @@ describe('describeError', () => {
       expect(describeError(undefined).refreshCart).toBe(false);
     });
   });
+});
+
+describe('lineErrorsByVariant', () => {
+  const lines = [{ variantId: 'a' }, { variantId: 'b' }];
+
+  it('maps request indexes to variant ids', () => {
+    expect(
+      lineErrorsByVariant({ lineErrors: { 1: 'Only 1 left' }, refreshCart: false }, lines),
+    ).toEqual({
+      b: 'Only 1 left',
+    });
+  });
+
+  it('flags every line when items are no longer sold and no line is named', () => {
+    const result = lineErrorsByVariant({ lineErrors: {}, refreshCart: true }, lines);
+    expect(Object.keys(result)).toEqual(['a', 'b']);
+  });
+
+  it('ignores an index with no line and flags nothing for other errors', () => {
+    expect(lineErrorsByVariant({ lineErrors: { 9: 'x' }, refreshCart: false }, lines)).toEqual({});
+  });
+});
+
+describe('parseLineErrors', () => {
+  it('reads string messages from router state', () => {
+    expect(parseLineErrors({ lineErrors: { a: 'Only 1 left', b: 5 } })).toEqual({
+      a: 'Only 1 left',
+    });
+  });
+
+  it.each([null, undefined, 'text', {}, { lineErrors: null }, { lineErrors: 'x' }])(
+    'gives nothing for %j',
+    (state) => {
+      expect(parseLineErrors(state)).toEqual({});
+    },
+  );
 });

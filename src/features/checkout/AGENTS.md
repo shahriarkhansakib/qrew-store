@@ -10,10 +10,11 @@ Turnstile human check and Place order (guest, cash on delivery).
   reused while cart and details are unchanged, new when they change), calls `api.checkout`, and on
   success calls `clearAttempt`, clears the cart and goes to `/order/:orderNumber`.
 - On any failure it shows `describeError(...)` (`src/lib/errors.ts`): the banner, field messages, and
-  stock messages on the matching order lines. It then clears the token and bumps `resetCount`.
+  stock messages on the matching order lines (`lineErrorsByVariant`: keyed by variant id; when items are
+  no longer sold and no line is named, every line is flagged). "Change in cart" passes them to `/cart`. It then clears the token and bumps `resetCount`.
 - `Turnstile.tsx` loads the script once (`turnstile-loader.ts`), calls `turnstile.render` once the form
   is on screen and `turnstile.remove` on cleanup, so React StrictMode's double mount leaves one widget.
-  A `resetCount` change calls `turnstile.reset()`. Place order stays disabled until a new token arrives.
+  A `resetCount` change calls `turnstile.reset()`; a widget error shows a message with "Try again". Place order stays disabled until a new token arrives.
 
 ## Why
 A reload after a network error must not create a second order, hence the key outside React state.

@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Empty, ErrorState, Loading } from '../../components/States';
 import { useApp } from '../../lib/app-context';
@@ -22,6 +22,8 @@ export function CatalogPage() {
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<unknown>(null);
+  const filterRef = useRef('');
+  filterRef.current = `${category}\n${q}`;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts again from page one
   useEffect(() => {
@@ -41,12 +43,15 @@ export function CatalogPage() {
     if (!nextCursor) return;
     setLoadingMore(true);
     setMoreError(null);
+    const requested = filterRef.current;
     try {
       const page = await api.products({ category, q, limit: PAGE_SIZE, cursor: nextCursor });
+      // The shopper changed the search or category while this page loaded: drop the old answer.
+      if (requested !== filterRef.current) return;
       setMore((items) => [...items, ...page.items]);
       setCursor(page.nextCursor);
     } catch (error) {
-      setMoreError(error);
+      if (requested === filterRef.current) setMoreError(error);
     } finally {
       setLoadingMore(false);
     }

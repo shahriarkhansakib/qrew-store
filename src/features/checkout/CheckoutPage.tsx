@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { Empty } from '../../components/States';
 import { useApp, useCartLines } from '../../lib/app-context';
 import { toCheckoutLines, totalMinor } from '../../lib/cart-store';
-import { describeError, type ErrorInfo, type FormField } from '../../lib/errors';
+import { describeError, type FormField, lineErrorsByVariant } from '../../lib/errors';
 import { clearAttempt, keyForOrder } from '../../lib/idempotency';
 import { formatPrice } from '../../lib/qrew-storefront';
 import { Turnstile } from './Turnstile';
@@ -24,7 +24,7 @@ export function CheckoutPage() {
 
   const [form, setForm] = useState<CheckoutForm>(emptyForm);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [lineErrors, setLineErrors] = useState<ErrorInfo['lineErrors']>({});
+  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [resetCount, setResetCount] = useState(0);
@@ -90,7 +90,7 @@ export function CheckoutPage() {
       if (info.discardKey) clearAttempt();
       setBanner(info.message);
       setFieldErrors(info.fieldErrors);
-      setLineErrors(info.lineErrors);
+      setLineErrors(lineErrorsByVariant(info, checkoutLines));
       // A token works once: after any failure, reset the widget and wait for a new one.
       setToken(null);
       setResetCount((count) => count + 1);
@@ -133,7 +133,7 @@ export function CheckoutPage() {
 
       <h2 className="mt-4 font-semibold">Your order</h2>
       <ul className="mt-2 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white text-sm">
-        {lines.map((line, index) => (
+        {lines.map((line) => (
           <li key={line.variantId} className="p-3">
             <div className="flex justify-between gap-2">
               <span>
@@ -142,10 +142,10 @@ export function CheckoutPage() {
               </span>
               <span>{formatPrice(line.priceMinor * line.quantity, line.currency)}</span>
             </div>
-            {lineErrors[index] && (
+            {lineErrors[line.variantId] && (
               <p className="mt-1 text-red-700">
-                {lineErrors[index]}{' '}
-                <Link to="/cart" className="underline">
+                {lineErrors[line.variantId]}{' '}
+                <Link to="/cart" state={{ lineErrors }} className="underline">
                   Change in cart
                 </Link>
               </p>
@@ -175,6 +175,7 @@ export function CheckoutPage() {
             maxLength={NOTE_MAX}
             value={form.note}
             onChange={(event) => set('note', event.target.value)}
+            aria-invalid={fieldErrors.note ? true : undefined}
             aria-describedby={fieldErrors.note ? 'note-error' : undefined}
             className="input mt-1"
           />

@@ -50,6 +50,36 @@ const FIELD_BY_PATH: Record<string, FormField> = {
 
 const LINE_PATH = /^lines\.(\d+)(\.|$)/;
 
+const NO_LONGER_SOLD = 'This item may no longer be sold.';
+
+/**
+ * Line messages keyed by variant id (the request index could point at another line if the cart changed
+ * meanwhile). When the API says something is no longer sold without naming a line, every line is flagged.
+ */
+export function lineErrorsByVariant(
+  info: Pick<ErrorInfo, 'lineErrors' | 'refreshCart'>,
+  lines: readonly { variantId: string }[],
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [index, message] of Object.entries(info.lineErrors)) {
+    const line = lines[Number(index)];
+    if (line) result[line.variantId] = message;
+  }
+  if (info.refreshCart && Object.keys(result).length === 0) {
+    for (const line of lines) result[line.variantId] = NO_LONGER_SOLD;
+  }
+  return result;
+}
+
+/** Reads `{ lineErrors }` from router state passed to the cart page; anything else gives nothing. */
+export function parseLineErrors(state: unknown): Record<string, string> {
+  const raw = (state as { lineErrors?: unknown } | null)?.lineErrors;
+  if (typeof raw !== 'object' || raw === null) return {};
+  return Object.fromEntries(
+    Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+  );
+}
+
 /** Turns anything the API wrapper can throw into what the UI needs to show. */
 export function describeError(error: unknown): ErrorInfo {
   const info: ErrorInfo = {

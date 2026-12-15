@@ -1,13 +1,17 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import { QuantityInput } from '../../components/QuantityInput';
 import { Empty } from '../../components/States';
 import { useApp, useCartLines } from '../../lib/app-context';
-import { MAX_QUANTITY, totalMinor } from '../../lib/cart-store';
-import { formatPrice } from '../../lib/qrew-storefront';
+import { totalMinor } from '../../lib/cart-store';
+import { parseLineErrors } from '../../lib/errors';
 import { safeImageUrl } from '../../lib/product';
+import { formatPrice } from '../../lib/qrew-storefront';
 
 export function CartPage() {
   const { cart } = useApp();
   const lines = useCartLines();
+  // Checkout sends line problems here ("not enough stock", "no longer sold") when it fails.
+  const lineErrors = parseLineErrors(useLocation().state);
 
   if (lines.length === 0) {
     return (
@@ -26,6 +30,7 @@ export function CartPage() {
       <ul className="mt-4 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
         {lines.map((line) => {
           const image = line.imageUrl ? safeImageUrl(line.imageUrl) : null;
+          const problem = lineErrors[line.variantId];
           return (
             <li key={line.variantId} className="flex gap-3 p-3">
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded bg-stone-100">
@@ -40,23 +45,17 @@ export function CartPage() {
                 </Link>
                 {line.variantLabel && <p className="text-sm text-stone-600">{line.variantLabel}</p>}
                 <p className="text-sm">{formatPrice(line.priceMinor, line.currency)} each</p>
+                {problem && (
+                  <p role="alert" className="mt-1 text-sm text-red-700">
+                    {problem}
+                  </p>
+                )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <label htmlFor={`qty-${line.variantId}`} className="sr-only">
-                    Quantity of {line.productName}
-                  </label>
-                  <input
+                  <QuantityInput
                     id={`qty-${line.variantId}`}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_QUANTITY}
+                    label={`Quantity of ${line.productName}`}
                     value={line.quantity}
-                    onChange={(event) => {
-                      // An empty or zero box while typing must not delete the line: Remove does that.
-                      const next = Number(event.target.value);
-                      if (next >= 1) cart.setQuantity(line.variantId, next);
-                    }}
-                    className="input w-20"
+                    onCommit={(quantity) => cart.setQuantity(line.variantId, quantity)}
                   />
                   <button type="button" onClick={() => cart.remove(line.variantId)} className="btn">
                     Remove

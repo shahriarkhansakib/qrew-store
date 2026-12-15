@@ -16,6 +16,12 @@ export function Turnstile({ siteKey, onToken, resetCount }: Props) {
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
   const [loadFailed, setLoadFailed] = useState(false);
+  const [errored, setErrored] = useState(false);
+
+  function retry() {
+    setErrored(false);
+    widget.current?.api.reset(widget.current.id);
+  }
 
   useEffect(() => {
     const element = container.current;
@@ -29,9 +35,15 @@ export function Turnstile({ siteKey, onToken, resetCount }: Props) {
         if (cancelled) return;
         const id = api.render(element, {
           sitekey: siteKey,
-          callback: (token) => onTokenRef.current(token),
+          callback: (token) => {
+            setErrored(false);
+            onTokenRef.current(token);
+          },
           'expired-callback': () => onTokenRef.current(null),
-          'error-callback': () => onTokenRef.current(null),
+          'error-callback': () => {
+            setErrored(true);
+            onTokenRef.current(null);
+          },
         });
         rendered = { api, id };
         widget.current = rendered;
@@ -49,12 +61,21 @@ export function Turnstile({ siteKey, onToken, resetCount }: Props) {
   useEffect(() => {
     if (resetCount === 0) return;
     onTokenRef.current(null);
+    setErrored(false);
     widget.current?.api.reset(widget.current.id);
   }, [resetCount]);
 
   return (
     <div>
       <div ref={container} />
+      {errored && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          The human check failed.{' '}
+          <button type="button" onClick={retry} className="underline">
+            Try again
+          </button>
+        </p>
+      )}
       {loadFailed && (
         <p role="alert" className="text-sm text-red-700">
           The human check could not load. Check your connection and reload the page.

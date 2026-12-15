@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Empty, ErrorState, Loading } from '../../components/States';
 import { useApp } from '../../lib/app-context';
-import { MAX_QUANTITY } from '../../lib/cart-store';
+import { QuantityInput } from '../../components/QuantityInput';
 import {
   defaultSelection,
   findVariant,
@@ -132,19 +132,15 @@ function ProductDetail({ product }: { product: Product }) {
 
         <div className="mt-4 flex items-end gap-3">
           <div>
-            <label htmlFor="quantity" className="block text-sm font-medium">
+            <span aria-hidden="true" className="block text-sm font-medium">
               Quantity
-            </label>
-            <input
+            </span>
+            <QuantityInput
               id="quantity"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_QUANTITY}
+              label="Quantity"
               value={quantity}
-              onChange={(event) => {
-                const next = Math.floor(Number(event.target.value));
-                setQuantity(Number.isFinite(next) ? Math.min(MAX_QUANTITY, Math.max(1, next)) : 1);
+              onCommit={(next) => {
+                setQuantity(next);
                 setAdded(false);
               }}
               className="input w-24"

@@ -28,8 +28,15 @@ export function loadTurnstile(): Promise<TurnstileApi> {
     const script = document.createElement('script');
     script.src = SCRIPT_URL;
     script.async = true;
-    script.onload = () =>
-      window.turnstile ? resolve(window.turnstile) : reject(new Error('Turnstile did not start'));
+    script.onload = () => {
+      if (window.turnstile) {
+        resolve(window.turnstile);
+        return;
+      }
+      script.remove();
+      loading = null;
+      reject(new Error('Turnstile did not start'));
+    };
     script.onerror = () => {
       script.remove();
       loading = null; // let the next attempt try again
