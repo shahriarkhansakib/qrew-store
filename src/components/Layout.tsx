@@ -20,9 +20,17 @@ export function Layout() {
       </main>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 py-4 text-sm text-stone-600">
         <span>Cash on delivery. Delivery fee is charged on delivery.</span>
-        <a href={config.staffLoginUrl} className="underline">
-          Staff login
-        </a>
+        <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+          <Link to="/privacy" className="underline">
+            Privacy policy
+          </Link>
+          <Link to="/terms" className="underline">
+            Terms of sale
+          </Link>
+          <a href={config.staffLoginUrl} className="underline">
+            Staff login
+          </a>
+        </nav>
       </footer>
     </div>
   );
