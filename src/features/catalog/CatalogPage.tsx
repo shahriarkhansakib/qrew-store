@@ -1,20 +1,22 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Empty, ErrorState, Loading } from '../../components/States';
-import { useApp } from '../../lib/app-context';
+import { useApp, useCatalog } from '../../lib/app-context';
 import type { Product } from '../../lib/qrew-storefront';
 import { useAsync } from '../../lib/use-async';
+import { resolveStoreTitle, useDocumentTitle } from '../../lib/use-document-title';
 import { ProductCard } from './ProductCard';
 
 const PAGE_SIZE = 24;
 
 export function CatalogPage() {
   const { api } = useApp();
+  const catalog = useCatalog();
+  useDocumentTitle();
   const [params, setParams] = useSearchParams();
   const category = params.get('category') ?? '';
   const q = params.get('q') ?? '';
 
-  const catalog = useAsync(() => api.catalog(), [api]);
   const first = useAsync(() => api.products({ category, q, limit: PAGE_SIZE }), [api, category, q]);
 
   // First page comes from `first`; later pages are appended here and reset on a new search.
@@ -65,20 +67,31 @@ export function CatalogPage() {
     setParams(search);
   }
 
+  function clearFilters() {
+    setParams(new URLSearchParams());
+  }
+
   function onSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = new FormData(event.currentTarget).get('q');
     update({ q: typeof value === 'string' ? value.trim() : '' });
   }
 
+  function onRetry() {
+    if (catalog.state.status === 'error') catalog.retry();
+    first.retry();
+  }
+
+  const storeTitle = resolveStoreTitle(
+    catalog.state.status === 'ready' ? catalog.state.data.storeName : undefined,
+  );
   const categories = catalog.state.status === 'ready' ? catalog.state.data.categories : [];
   const items = first.state.status === 'ready' ? [...first.state.data.items, ...more] : [];
+  const hasFilters = category !== '' || q !== '';
 
   return (
     <>
-      <h1 className="text-2xl font-bold">
-        {catalog.state.status === 'ready' ? catalog.state.data.storeName : 'Shop'}
-      </h1>
+      <h1 className="text-2xl font-bold">{storeTitle}</h1>
 
       <search className="mt-4 block">
         <form onSubmit={onSearch} className="flex gap-2">
@@ -92,9 +105,9 @@ export function CatalogPage() {
             defaultValue={q}
             key={q}
             placeholder="Search products"
-            className="input"
+            className="input min-w-0 flex-1"
           />
-          <button type="submit" className="btn btn-primary">
+          <button type="submit" className="btn btn-primary shrink-0">
             Search
           </button>
         </form>
@@ -124,13 +137,42 @@ export function CatalogPage() {
         </div>
       )}
 
+      {hasFilters && (
+        <div
+          aria-live="polite"
+          className="mt-3 flex flex-wrap items-center gap-2 text-sm text-stone-700"
+        >
+          <span>Showing results</span>
+          {category && (
+            <span className="rounded bg-stone-200/70 px-2 py-0.5 text-stone-900">
+              Category: {category}
+            </span>
+          )}
+          {q && (
+            <span className="rounded bg-stone-200/70 px-2 py-0.5 text-stone-900">
+              Search: &ldquo;{q}&rdquo;
+            </span>
+          )}
+          <button type="button" onClick={clearFilters} className="underline">
+            Clear filters
+          </button>
+        </div>
+      )}
+
       <section className="mt-6" aria-live="polite">
         {first.state.status === 'loading' && <Loading label="Loading products…" />}
         {first.state.status === 'error' && (
-          <ErrorState error={first.state.error} onRetry={first.retry} />
+          <ErrorState error={first.state.error} onRetry={onRetry} />
         )}
         {first.state.status === 'ready' && items.length === 0 && (
-          <Empty title="No products found">Try a different search or category.</Empty>
+          <Empty title="No products found">
+            <p>Try a different search or category.</p>
+            {hasFilters && (
+              <button type="button" onClick={clearFilters} className="btn mt-4">
+                Clear filters
+              </button>
+            )}
+          </Empty>
         )}
         {items.length > 0 && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">

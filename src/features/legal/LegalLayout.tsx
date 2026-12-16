@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useApp } from '../../lib/app-context';
-import { useAsync } from '../../lib/use-async';
+import { useCatalog } from '../../lib/app-context';
 import { LEGAL_DETAILS } from './legal-details';
 
 export const BUSINESS_NAME_PLACEHOLDER = '[Business Name]';
@@ -10,13 +9,12 @@ export const CURRENCY_PLACEHOLDER = '[Store Currency]';
 export const NEUTRAL_CURRENCY = "the store's currency";
 
 /**
- * Resolves the shop's public name and currency from the catalogue.
+ * Resolves the shop's public name and currency from the shared catalogue cache.
  * Uses neutral wording while loading or on error so live shoppers never see template markers,
  * and shows a bracketed placeholder only when the API responds with a blank value.
  */
 export function useStoreIdentity(): { storeName: string; currency: string } {
-  const { api } = useApp();
-  const catalog = useAsync(() => api.catalog(), [api]);
+  const catalog = useCatalog();
 
   if (catalog.state.status === 'ready') {
     const trimmedName = catalog.state.data.storeName.trim();

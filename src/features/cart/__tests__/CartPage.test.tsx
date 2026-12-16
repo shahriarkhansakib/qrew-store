@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from '../../../lib/api';
 import { AppContext } from '../../../lib/app-context';
 import { createCartStore } from '../../../lib/cart-store';
+import { createCatalogStore } from '../../../lib/catalog-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
 import { CartPage } from '../CartPage';
 
@@ -12,7 +13,6 @@ const config = {
   apiUrl: 'https://api.example.test/v1',
   storefrontKey: 'pk_live_placeholder',
   turnstileSiteKey: 'site',
-  staffLoginUrl: 'https://admin.example.test/sign-in',
 };
 
 const line = (variantId: string, productId: string) => ({
@@ -55,8 +55,9 @@ function setup(answers: Record<string, Response | Error>) {
   cart = createCartStore(new MemoryStorage());
   cart.add(line('v1', 'p1'), 2);
   cart.add(line('v2', 'p2'));
+  const api = createApi(config);
   render(
-    <AppContext value={{ config, api: createApi(config), cart }}>
+    <AppContext value={{ config, api, cart, catalog: createCatalogStore(api) }}>
       <MemoryRouter initialEntries={['/cart']}>
         <Routes>
           <Route path="/cart" element={<CartPage />} />

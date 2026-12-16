@@ -34,8 +34,8 @@ developers copy from.
 ## Configuration and secrets
 
 - Configuration comes from `VITE_*` variables (`.env.example`). Every one of them ends up in the built
-  JavaScript, so **only public values** belong there: the API URL, the publishable storefront key,
-  the Turnstile _site_ key and the staff login URL.
+  JavaScript, so **only public values** belong there: the API URL, the publishable storefront key, and
+  the Turnstile _site_ key.
 - The Turnstile **secret**, Qrew credentials and anything else private never appear in this repo. It
   is **public**.
 - Never read `.env*` files other than `.env.example`.

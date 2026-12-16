@@ -6,12 +6,11 @@ const valid = {
   VITE_QREW_API_URL: 'https://api.example.test/api/storefront/v1',
   VITE_QREW_STOREFRONT_KEY: 'pk_live_demo',
   VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
-  VITE_STAFF_LOGIN_URL: 'https://admin.example.test/t/demo/sign-in',
 };
 
 describe('missingEnv', () => {
   describe('happy paths', () => {
-    it('reports nothing when all four are set', () => {
+    it('reports nothing when all three are set', () => {
       expect(missingEnv(valid)).toEqual([]);
     });
   });
@@ -29,8 +28,8 @@ describe('missingEnv', () => {
     });
 
     it('treats whitespace only as missing', () => {
-      expect(missingEnv({ ...valid, VITE_STAFF_LOGIN_URL: '   ' })).toEqual([
-        'VITE_STAFF_LOGIN_URL',
+      expect(missingEnv({ ...valid, VITE_TURNSTILE_SITE_KEY: '   ' })).toEqual([
+        'VITE_TURNSTILE_SITE_KEY',
       ]);
     });
   });
@@ -56,10 +55,10 @@ describe('invalidUrlEnv', () => {
     expect(invalidUrlEnv({})).toEqual([]);
   });
 
-  it('names a URL variable that is not http(s)', () => {
-    expect(
-      invalidUrlEnv({ ...valid, VITE_QREW_API_URL: 'foo', VITE_STAFF_LOGIN_URL: 'ftp://x' }),
-    ).toEqual(['VITE_QREW_API_URL', 'VITE_STAFF_LOGIN_URL']);
+  it('names an API URL that is not http(s)', () => {
+    expect(invalidUrlEnv({ ...valid, VITE_QREW_API_URL: 'ftp://x' })).toEqual([
+      'VITE_QREW_API_URL',
+    ]);
   });
 });
 
@@ -70,7 +69,6 @@ describe('readConfig', () => {
         apiUrl: 'https://api.example.test/api/storefront/v1',
         storefrontKey: 'pk_live_demo',
         turnstileSiteKey: '1x00000000000000000000AA',
-        staffLoginUrl: 'https://admin.example.test/t/demo/sign-in',
       });
     });
   });
@@ -91,7 +89,7 @@ describe('readConfig', () => {
 
   describe('error cases', () => {
     it('names every missing variable in one error', () => {
-      expect(() => readConfig({})).toThrow(/VITE_QREW_API_URL is not set.*VITE_STAFF_LOGIN_URL/);
+      expect(() => readConfig({})).toThrow(/VITE_QREW_API_URL is not set.*VITE_TURNSTILE_SITE_KEY/);
     });
 
     it('rejects an API URL that is not http(s)', () => {
@@ -100,12 +98,6 @@ describe('readConfig', () => {
       );
       expect(() => readConfig({ ...valid, VITE_QREW_API_URL: 'javascript:alert(1)' })).toThrow(
         /not an http\(s\) URL/,
-      );
-    });
-
-    it('rejects a staff login URL that is not http(s)', () => {
-      expect(() => readConfig({ ...valid, VITE_STAFF_LOGIN_URL: 'ftp://x.test' })).toThrow(
-        /VITE_STAFF_LOGIN_URL is not an http\(s\) URL/,
       );
     });
   });
