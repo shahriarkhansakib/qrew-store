@@ -9,8 +9,10 @@ import { parseLineErrors } from '../../lib/errors';
 import { safeImageUrl } from '../../lib/product';
 import { formatPrice } from '../../lib/qrew-storefront';
 import { useCartRefresh } from '../../lib/use-cart-refresh';
+import { useDocumentTitle } from '../../lib/use-document-title';
 
 export function CartPage() {
+  useDocumentTitle('Cart');
   const { cart } = useApp();
   const lines = useCartLines();
   // Checkout sends line problems here ("not enough stock", "no longer sold") when it fails.

@@ -9,6 +9,7 @@ import { describeError, type FormField, lineErrorsByVariant } from '../../lib/er
 import { clearAttempt, keyForOrder } from '../../lib/idempotency';
 import { formatPrice } from '../../lib/qrew-storefront';
 import { useCartRefresh } from '../../lib/use-cart-refresh';
+import { useDocumentTitle } from '../../lib/use-document-title';
 import { Turnstile } from './Turnstile';
 import { type CheckoutForm, emptyForm, NOTE_MAX, validateCheckout } from './validate';
 
@@ -21,6 +22,7 @@ interface FieldProps {
 }
 
 export function CheckoutPage() {
+  useDocumentTitle('Checkout');
   const { api, cart, config } = useApp();
   const lines = useCartLines();
   const navigate = useNavigate();

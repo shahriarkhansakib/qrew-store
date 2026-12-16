@@ -1,7 +1,9 @@
+import { useDocumentTitle } from '../../lib/use-document-title';
 import { BusinessName, DetailValue, LegalLayout, useStoreIdentity } from './LegalLayout';
 import { LEGAL_DETAILS } from './legal-details';
 
 export function PrivacyPage() {
+  useDocumentTitle('Privacy policy');
   const { storeName } = useStoreIdentity();
 
   return (

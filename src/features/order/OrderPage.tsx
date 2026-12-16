@@ -1,5 +1,6 @@
 import { Link, useLocation, useParams } from 'react-router';
 import { formatPrice } from '../../lib/qrew-storefront';
+import { useDocumentTitle } from '../../lib/use-document-title';
 
 interface OrderState {
   totalMinor: number;
@@ -19,6 +20,7 @@ function isOrderState(value: unknown): value is OrderState {
 /** The API has no order lookup, so the total only shows right after placing the order. */
 export function OrderPage() {
   const { orderNumber } = useParams();
+  useDocumentTitle(orderNumber ? `Order #${orderNumber}` : 'Order');
   const { state } = useLocation();
   const total = isOrderState(state) ? state : null;
 

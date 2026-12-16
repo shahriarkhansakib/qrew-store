@@ -5,7 +5,6 @@ export interface Config {
   apiUrl: string;
   storefrontKey: string;
   turnstileSiteKey: string;
-  staffLoginUrl: string;
 }
 
 export class ConfigError extends Error {
@@ -21,7 +20,6 @@ export function readConfig(env: Record<string, unknown> = import.meta.env): Conf
     typeof env[name] === 'string' ? (env[name] as string).trim() : '';
 
   const apiUrl = text('VITE_QREW_API_URL').replace(/\/+$/, '');
-  const staffLoginUrl = text('VITE_STAFF_LOGIN_URL');
   for (const name of invalidUrlEnv(env)) problems.push(`${name} is not an http(s) URL`);
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -29,6 +27,5 @@ export function readConfig(env: Record<string, unknown> = import.meta.env): Conf
     apiUrl,
     storefrontKey: text('VITE_QREW_STOREFRONT_KEY'),
     turnstileSiteKey: text('VITE_TURNSTILE_SITE_KEY'),
-    staffLoginUrl,
   };
 }

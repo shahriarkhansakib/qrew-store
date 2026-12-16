@@ -29,9 +29,8 @@ which always passes.
 | `VITE_QREW_API_URL`        | Storefront API base URL, ending in `/api/storefront/v1` |
 | `VITE_QREW_STOREFRONT_KEY` | The channel's publishable key (`pk_live_…`)             |
 | `VITE_TURNSTILE_SITE_KEY`  | Cloudflare Turnstile site key                           |
-| `VITE_STAFF_LOGIN_URL`     | The admin sign-in page for shop staff                   |
 
-All four are **public**: they are built into the JavaScript every visitor downloads. Nothing secret
+All three are **public**: they are built into the JavaScript every visitor downloads. Nothing secret
 belongs in this repository.
 
 ## Deploy (Cloudflare Pages)
@@ -40,7 +39,7 @@ belongs in this repository.
    this repository.
 2. Build settings: framework preset **None**, build command `pnpm build`, output directory `dist`.
    Add the environment variable `NODE_VERSION` = `22`.
-3. Add the four `VITE_*` variables above for **Production** (and **Preview** if you use previews).
+3. Add the three `VITE_*` variables above for **Production** (and **Preview** if you use previews).
 4. **Save and Deploy.** `public/_redirects` sends every route to `index.html`, so deep links work.
 5. Give the Qrew operator the resulting `https://<project>.pages.dev` origin: it must be added to the
    storefront channel's allowed origins and to the Turnstile widget's hostnames.

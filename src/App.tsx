@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
-import { Empty } from './components/States';
+import { NotFoundPage } from './components/NotFoundPage';
 import { CartPage } from './features/cart/CartPage';
 import { CatalogPage } from './features/catalog/CatalogPage';
 import { CheckoutPage } from './features/checkout/CheckoutPage';
@@ -20,7 +20,7 @@ export function App() {
         <Route path="order/:orderNumber" element={<OrderPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
         <Route path="terms" element={<TermsPage />} />
-        <Route path="*" element={<Empty title="Page not found" />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

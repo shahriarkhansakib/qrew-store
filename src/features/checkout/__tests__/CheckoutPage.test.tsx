@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from '../../../lib/api';
 import { AppContext } from '../../../lib/app-context';
 import { createCartStore } from '../../../lib/cart-store';
+import { createCatalogStore } from '../../../lib/catalog-store';
 import { clearAttempt } from '../../../lib/idempotency';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
 import { CheckoutPage } from '../CheckoutPage';
@@ -16,7 +17,6 @@ const config = {
   apiUrl: 'https://api.example.test/v1',
   storefrontKey: 'pk_live_placeholder',
   turnstileSiteKey: 'site',
-  staffLoginUrl: 'https://admin.example.test/sign-in',
 };
 
 const shirt = {
@@ -68,6 +68,9 @@ function setup(
   product: () => Response | Error | Promise<Response> = () => json(productBody([shirtVariant()])),
 ) {
   fetchMock = vi.fn((url: string) => {
+    if (url.endsWith('/catalog')) {
+      return Promise.resolve(json({ storeName: 'Shop', currency: 'BDT', categories: [] }));
+    }
     const next = url.includes('/catalog/products/') ? product() : (responses.shift() ?? placed());
     if (next instanceof Error) return Promise.reject(next);
     if (next instanceof Promise) return next.then((response) => response.clone());
@@ -76,8 +79,9 @@ function setup(
   vi.stubGlobal('fetch', fetchMock);
   cart = createCartStore(new MemoryStorage());
   cart.add(shirt, 2);
+  const api = createApi(config);
   render(
-    <AppContext value={{ config, api: createApi(config), cart }}>
+    <AppContext value={{ config, api, cart, catalog: createCatalogStore(api) }}>
       <MemoryRouter initialEntries={['/checkout']}>
         <Routes>
           <Route path="/checkout" element={<CheckoutPage />} />

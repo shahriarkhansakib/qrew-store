@@ -1,11 +1,11 @@
 # catalog
 
 ## What
-The home page `/`: store name, search box, category buttons, product grid and "Load more".
+The home page `/`: store name, search box, category buttons, active filter summary with "Clear filters", product grid and "Load more".
 
 ## How
-- `CatalogPage.tsx` reads `?category=` and `?q=` from the URL, loads `catalog()` and the first page of
-  `products()` (limit 24) through `useAsync`, and appends later pages with `nextCursor`.
+- `CatalogPage.tsx` reads `?category=` and `?q=` from the URL, reads shared `useCatalog()` state (`src/lib/catalog-store.ts`), loads paginated `products()` (limit 24) through `useAsync`, and appends later pages with `nextCursor`.
+- When `?q=` or `?category=` is active, it shows the active filter summary and a "Clear filters" reset button.
 - `ProductCard.tsx` shows the first safe image, the lowest price ("From" when prices differ) and
   "Sold out". Price and image logic is in `src/lib/product.ts` (tested there).
 - Loading, empty and error states come from `src/components/States.tsx`.

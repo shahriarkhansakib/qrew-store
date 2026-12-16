@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Layout } from '../../../components/Layout';
 import { createApi } from '../../../lib/api';
 import { AppContext } from '../../../lib/app-context';
 import { createCartStore } from '../../../lib/cart-store';
+import { createCatalogStore } from '../../../lib/catalog-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
 import { PrivacyPage } from '../PrivacyPage';
 import { TermsPage } from '../TermsPage';
@@ -14,7 +15,6 @@ const config = {
   apiUrl: 'https://api.example.test/v1',
   storefrontKey: 'pk_live_placeholder',
   turnstileSiteKey: 'site',
-  staffLoginUrl: 'https://admin.example.test/sign-in',
 };
 
 const json = (body: unknown, status = 200) =>
@@ -27,10 +27,12 @@ function setup(initialPath: string, catalogResponse: Response | Error | Promise<
     return Promise.resolve(catalogResponse.clone());
   });
   vi.stubGlobal('fetch', fetchMock);
+  const api = createApi(config);
   const cart = createCartStore(new MemoryStorage());
+  const catalog = createCatalogStore(api);
 
   render(
-    <AppContext value={{ config, api: createApi(config), cart }}>
+    <AppContext value={{ config, api, cart, catalog }}>
       <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
           <Route element={<Layout />}>
@@ -73,14 +75,14 @@ describe('Legal pages (/privacy and /terms)', () => {
       setup('/terms', json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
 
       expect(await screen.findByRole('heading', { name: 'Terms of sale' })).toBeTruthy();
-      expect(await screen.findByText('Example Demo Shop')).toBeTruthy();
+      expect((await screen.findAllByText('Example Demo Shop')).length).toBeGreaterThan(0);
       expect(screen.getByText(/pay in cash when your order is delivered/i)).toBeTruthy();
       expect(screen.getByText('BDT')).toBeTruthy();
       expect(screen.getByText('[Delivery Area and Fee Terms]')).toBeTruthy();
       expect(screen.getByText('[Return and Exchange Policy]')).toBeTruthy();
     });
 
-    it('links to /privacy and /terms from the footer', () => {
+    it('links to /privacy and /terms from the footer without a Staff login link', () => {
       setup('/privacy', json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
 
       const footer = screen.getByRole('navigation', { name: 'Footer' });
@@ -88,6 +90,21 @@ describe('Legal pages (/privacy and /terms)', () => {
       const termsLink = footer.querySelector('a[href="/terms"]');
       expect(privacyLink?.textContent).toBe('Privacy policy');
       expect(termsLink?.textContent).toBe('Terms of sale');
+      expect(screen.queryByRole('link', { name: /staff login/i })).toBeNull();
+    });
+
+    it('fetches GET /catalog only once when navigating between /privacy and /terms', async () => {
+      const fetchMock = setup(
+        '/privacy',
+        json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }),
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Privacy policy' })).toBeTruthy();
+      expect((await screen.findAllByText('Example Demo Shop')).length).toBeGreaterThan(0);
+
+      fireEvent.click(screen.getAllByRole('link', { name: 'Terms of sale' })[0] as HTMLElement);
+      expect(await screen.findByRole('heading', { name: 'Terms of sale' })).toBeTruthy();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -120,7 +137,7 @@ describe('Legal pages (/privacy and /terms)', () => {
       const banglaName = 'বাংলা উদাহরণ দোকান — Long Store Name';
       setup('/terms', json({ storeName: banglaName, currency: 'BDT', categories: [] }));
 
-      expect(await screen.findByText(banglaName)).toBeTruthy();
+      expect((await screen.findAllByText(banglaName)).length).toBeGreaterThan(0);
     });
   });
 

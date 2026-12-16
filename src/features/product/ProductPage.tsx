@@ -14,11 +14,13 @@ import {
 } from '../../lib/product';
 import { formatPrice, type Product, StorefrontError } from '../../lib/qrew-storefront';
 import { useAsync } from '../../lib/use-async';
+import { useDocumentTitle } from '../../lib/use-document-title';
 
 export function ProductPage() {
   const { id = '' } = useParams();
   const { api } = useApp();
   const { state, retry } = useAsync(() => api.product(id), [api, id]);
+  useDocumentTitle(state.status === 'ready' ? state.data.name : 'Product');
 
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'error') {

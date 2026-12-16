@@ -60,5 +60,4 @@ jobs:
           VITE_QREW_API_URL: https://api.invalid/api/storefront/v1
           VITE_QREW_STOREFRONT_KEY: pk_live_placeholder
           VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
-          VITE_STAFF_LOGIN_URL: https://admin.invalid/t/ci/sign-in
         run: pnpm build

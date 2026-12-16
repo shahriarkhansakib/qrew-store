@@ -5,6 +5,7 @@ import { App } from './App';
 import { createApi } from './lib/api';
 import { AppContext, type AppServices } from './lib/app-context';
 import { createCartStore, defaultStorage } from './lib/cart-store';
+import { createCatalogStore } from './lib/catalog-store';
 import { ConfigError, readConfig } from './lib/config';
 import './index.css';
 
@@ -13,7 +14,13 @@ if (!root) throw new Error('Missing #root element in index.html');
 
 function createServices(): AppServices {
   const config = readConfig();
-  return { config, api: createApi(config), cart: createCartStore(defaultStorage()) };
+  const api = createApi(config);
+  return {
+    config,
+    api,
+    cart: createCartStore(defaultStorage()),
+    catalog: createCatalogStore(api),
+  };
 }
 
 try {
