@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
+import { useApp } from '../../lib/app-context';
+import { isDemoPreviewEnabled } from '../../lib/demo-preview';
 import { formatPrice } from '../../lib/qrew-storefront';
 import { resolveReceipt } from '../../lib/receipt-store';
 import { useDocumentTitle } from '../../lib/use-document-title';
@@ -10,6 +12,7 @@ import { useDocumentTitle } from '../../lib/use-document-title';
  * (matched strictly by order number). Unknown order numbers show only the number.
  */
 export function OrderPage() {
+  const { config } = useApp();
   const { orderNumber } = useParams();
   useDocumentTitle(orderNumber ? `Order #${orderNumber}` : 'Order');
   const { state } = useLocation();
@@ -86,6 +89,14 @@ export function OrderPage() {
         <button type="button" onClick={() => window.print()} className="btn">
           Print receipt
         </button>
+        {isDemoPreviewEnabled(config) && (
+          <Link
+            to={orderNumber ? `/track?order=${encodeURIComponent(orderNumber)}` : '/track'}
+            className="btn"
+          >
+            Track order (Demo)
+          </Link>
+        )}
         <Link to="/" className="btn btn-primary">
           Continue shopping
         </Link>

@@ -10,6 +10,10 @@ breakdown, "Continue shopping", inline "Clear cart" confirmation, and a link to 
   keeps the cart in `localStorage` inside try/catch and drops corrupt or tampered saved data.
 - Totals use `totalMinor` (integer minor units) and are shown with `formatPrice` as a 3-row breakdown
   (`Subtotal`, `Delivery fee: Charged on delivery`, and `Total (items)`).
+- When `isDemoPreviewEnabled(config)` (`src/lib/demo-preview.ts`) is true, `CartPage.tsx` renders a
+  separate dashed demo block below the real `<dl>` containing `DemoCouponBox` (`DEMO10` 10% sample
+  discount), sample Dhaka (`৳60`) / outside-Dhaka (`৳120`) delivery rates, and `DemoApiNotice`,
+  without altering the real `Subtotal` or `Total (items)` rows.
 - `QuantityInput` (`src/components/`) wraps the number box with `-` / `+` stepper buttons (disabled at
   1 and 20) and lets the box be cleared while typing; **Remove** deletes the line.
 - **Clear cart** uses an inline confirmation ("Cancel" / "Confirm clear", no `window.confirm`) to

@@ -1,10 +1,20 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { DemoApiNotice } from '../../components/DemoApiNotice';
+import { DemoCouponBox } from '../../components/DemoCouponBox';
 import { LineStatusNote } from '../../components/LineStatusNote';
 import { Empty } from '../../components/States';
 import { useApp, useCartLines } from '../../lib/app-context';
 import { isBlocking } from '../../lib/cart-refresh';
 import { itemCount, toCheckoutLines, totalMinor } from '../../lib/cart-store';
+import {
+  applyDemoCoupon,
+  DEMO_DHAKA_FEE_MINOR,
+  DEMO_OUTSIDE_DHAKA_FEE_MINOR,
+  demoDeliveryFeeMinor,
+  isDemoPreviewEnabled,
+  type OnlinePaymentMethod,
+} from '../../lib/demo-preview';
 import { describeError, type FormField, lineErrorsByVariant } from '../../lib/errors';
 import { clearAttempt, keyForOrder } from '../../lib/idempotency';
 import { formatPrice } from '../../lib/qrew-storefront';
@@ -12,6 +22,7 @@ import { type OrderReceipt, saveReceipt } from '../../lib/receipt-store';
 import { useCartRefresh } from '../../lib/use-cart-refresh';
 import { useDocumentTitle } from '../../lib/use-document-title';
 import { DISTRICTS } from './districts';
+import { PaymentPreviewModal } from './PaymentPreviewModal';
 import { clearSavedDetails, loadSavedDetails, saveDetails } from './saved-details';
 import { Turnstile } from './Turnstile';
 import { type CheckoutForm, emptyForm, NOTE_MAX, validateCheckout } from './validate';
@@ -33,6 +44,7 @@ function defaultSummaryOpen(): boolean {
 export function CheckoutPage() {
   useDocumentTitle('Checkout');
   const { api, cart, config } = useApp();
+  const demoEnabled = isDemoPreviewEnabled(config);
   const lines = useCartLines();
   const navigate = useNavigate();
   // Prices and availability are re-checked against the API when checkout opens.
@@ -51,6 +63,8 @@ export function CheckoutPage() {
   const [token, setToken] = useState<string | null>(null);
   const [resetCount, setResetCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [demoCouponCode, setDemoCouponCode] = useState<string | null>(null);
+  const [previewMethod, setPreviewMethod] = useState<OnlinePaymentMethod | null>(null);
 
   const hasLineError = Object.keys(lineErrors).length > 0;
   useEffect(() => {
@@ -69,7 +83,12 @@ export function CheckoutPage() {
 
   const currency = lines[0]?.currency ?? 'BDT';
   const count = itemCount(lines);
-  const formattedTotal = formatPrice(totalMinor(lines), currency);
+  const subtotal = totalMinor(lines);
+  const formattedTotal = formatPrice(subtotal, currency);
+  const demoCoupon = demoCouponCode ? applyDemoCoupon(demoCouponCode, subtotal) : null;
+  const demoDiscountMinor = demoCoupon?.ok ? demoCoupon.discountMinor : 0;
+  const demoFeeMinor = demoDeliveryFeeMinor(form.district);
+  const demoGrandTotalMinor = subtotal - demoDiscountMinor + (demoFeeMinor ?? 0);
 
   function set(field: keyof CheckoutForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -265,6 +284,47 @@ export function CheckoutPage() {
         </dl>
       </details>
 
+      {demoEnabled && (
+        <section
+          aria-label="Demo coupon and delivery estimate"
+          className="mt-3 space-y-3 rounded-lg border border-dashed border-stone-300 bg-stone-50 p-3 text-sm"
+        >
+          <DemoCouponBox
+            idPrefix="checkout"
+            subtotalMinor={subtotal}
+            appliedCode={demoCouponCode}
+            onChangeCode={setDemoCouponCode}
+          />
+          <dl className="space-y-1 border-t border-stone-200 pt-2 text-xs">
+            {demoCoupon?.ok && (
+              <div className="flex flex-wrap justify-between gap-2 text-stone-700">
+                <dt>Demo coupon ({demoCoupon.code}, 10%)</dt>
+                <dd>−{formatPrice(demoDiscountMinor, currency)}</dd>
+              </div>
+            )}
+            <div className="flex flex-wrap justify-between gap-2 text-stone-700">
+              <dt>
+                Demo delivery estimate
+                {form.district.trim() ? ` (${form.district.trim()})` : ''}
+              </dt>
+              <dd>
+                {demoFeeMinor !== null
+                  ? formatPrice(demoFeeMinor, currency)
+                  : `Dhaka ${formatPrice(DEMO_DHAKA_FEE_MINOR, currency)} / Outside ${formatPrice(DEMO_OUTSIDE_DHAKA_FEE_MINOR, currency)}`}
+              </dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-2 font-semibold text-stone-900">
+              <dt>Demo estimated grand total</dt>
+              <dd>{formatPrice(demoGrandTotalMinor, currency)}</dd>
+            </div>
+          </dl>
+          <DemoApiNotice>
+            Demo estimate only. Placing the order submits full catalogue item prices as Cash on
+            Delivery until Qrew adds coupon and shipping-fee APIs.
+          </DemoApiNotice>
+        </section>
+      )}
+
       <form onSubmit={onSubmit} noValidate className="mt-2">
         {field('name', 'Name', { autoComplete: 'name' })}
         {field('phone', 'Mobile number', { type: 'tel', inputMode: 'tel', autoComplete: 'tel' })}
@@ -331,6 +391,24 @@ export function CheckoutPage() {
               Pay in cash when your order is delivered. No online payment is taken.
             </p>
           </div>
+          {demoEnabled && (
+            <div className="mt-2">
+              <p className="text-xs text-stone-600">
+                Preview upcoming online payment options (demo only):
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                <button type="button" onClick={() => setPreviewMethod('bkash')} className="btn">
+                  bKash (Demo)
+                </button>
+                <button type="button" onClick={() => setPreviewMethod('nagad')} className="btn">
+                  Nagad (Demo)
+                </button>
+                <button type="button" onClick={() => setPreviewMethod('card')} className="btn">
+                  Card (Demo)
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         <div className="mt-4">
@@ -369,6 +447,9 @@ export function CheckoutPage() {
           {submitting ? 'Placing order…' : 'Place order'}
         </button>
       </form>
+      {demoEnabled && (
+        <PaymentPreviewModal method={previewMethod} onClose={() => setPreviewMethod(null)} />
+      )}
     </>
   );
 }

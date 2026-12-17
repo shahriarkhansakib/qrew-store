@@ -27,6 +27,7 @@ function setup(
   initialPath: string,
   handler: (url: string) => Response | Error | Promise<Response>,
   seedCart?: (cart: ReturnType<typeof createCartStore>) => void,
+  demoPreview = true,
 ) {
   const fetchMock = vi.fn((url: string) => {
     const answer = handler(url);
@@ -35,13 +36,14 @@ function setup(
     return Promise.resolve(answer.clone());
   });
   vi.stubGlobal('fetch', fetchMock);
-  const api = createApi(config);
+  const runConfig = { ...config, demoPreview };
+  const api = createApi(runConfig);
   const cart = createCartStore(new MemoryStorage());
   seedCart?.(cart);
   const catalog = createCatalogStore(api);
 
   render(
-    <AppContext value={{ config, api, cart, catalog }}>
+    <AppContext value={{ config: runConfig, api, cart, catalog }}>
       <MemoryRouter initialEntries={[initialPath]}>
         <App />
         <LocationProbe />
@@ -296,6 +298,71 @@ describe('CatalogPage', () => {
       expect(clearButtons.length).toBe(2);
       fireEvent.click(clearButtons[1] as HTMLElement);
       expect(screen.getByTestId('location').textContent).toBe('/');
+    });
+
+    it('sorts loaded products by price in memory with a red API-needed notice, and hides Sort by when demoPreview is false', async () => {
+      const handler = (url: string) => {
+        if (url.endsWith('/catalog')) {
+          return json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] });
+        }
+        return json({
+          items: [
+            {
+              id: 'p-shirt',
+              name: 'Cotton Shirt',
+              fields: {},
+              optionNames: [],
+              images: [],
+              variants: [
+                { id: 'v-shirt', options: {}, priceMinor: 25000, currency: 'BDT', available: true },
+              ],
+            },
+            {
+              id: 'p-mug',
+              name: 'Ceramic Mug',
+              fields: {},
+              optionNames: [],
+              images: [],
+              variants: [
+                { id: 'v-mug', options: {}, priceMinor: 12000, currency: 'BDT', available: true },
+              ],
+            },
+          ],
+          nextCursor: null,
+        });
+      };
+
+      setup('/', handler);
+      expect(await screen.findByText('Cotton Shirt')).toBeTruthy();
+      expect(
+        screen.queryByText('Demo preview only — backend API integration required.'),
+      ).toBeNull();
+
+      const sortSelect = screen.getByLabelText('Sort by') as HTMLSelectElement;
+      fireEvent.change(sortSelect, { target: { value: 'price_asc' } });
+
+      expect(
+        screen.getByText('Demo preview only — backend API integration required.'),
+      ).toBeTruthy();
+      const ascNames = screen
+        .getAllByRole('link')
+        .map((el) => el.textContent ?? '')
+        .filter((text) => text.includes('Ceramic Mug') || text.includes('Cotton Shirt'));
+      expect(ascNames[0]).toContain('Ceramic Mug');
+      expect(ascNames[1]).toContain('Cotton Shirt');
+
+      fireEvent.change(sortSelect, { target: { value: 'price_desc' } });
+      const descNames = screen
+        .getAllByRole('link')
+        .map((el) => el.textContent ?? '')
+        .filter((text) => text.includes('Ceramic Mug') || text.includes('Cotton Shirt'));
+      expect(descNames[0]).toContain('Cotton Shirt');
+      expect(descNames[1]).toContain('Ceramic Mug');
+
+      cleanup();
+      setup('/', handler, undefined, false);
+      expect(await screen.findByText('Cotton Shirt')).toBeTruthy();
+      expect(screen.queryByLabelText('Sort by')).toBeNull();
     });
   });
 

@@ -15,6 +15,7 @@
     "src/features/contact/CLAUDE.md",
     "src/features/legal/CLAUDE.md",
     "src/features/order/CLAUDE.md",
-    "src/features/product/CLAUDE.md"
+    "src/features/product/CLAUDE.md",
+    "src/features/track/CLAUDE.md"
   ]
 }

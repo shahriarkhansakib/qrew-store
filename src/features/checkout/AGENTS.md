@@ -21,6 +21,12 @@ delivery) section, the Turnstile human check, links to `/terms` and `/privacy`, 
   auto-expands if any line is blocking or has a stock error. Above Turnstile, a static Payment method
   card identifies Cash on delivery (COD). Place order is disabled while this check runs, and gone or
   sold-out lines show a Remove button and block it until removed.
+- When `isDemoPreviewEnabled(config)` (`src/lib/demo-preview.ts`) is true, `CheckoutPage.tsx` adds a
+  separate dashed demo estimate box below `<details>` (`DemoCouponBox` for `DEMO10` + district-based
+  `demoDeliveryFeeMinor` + demo estimated grand total + `DemoApiNotice`) and three `type="button"`
+  triggers (`bKash (Demo)`, `Nagad (Demo)`, `Card (Demo)`) opening `PaymentPreviewModal.tsx` (native
+  `<dialog>` with `showModal()`, `DemoApiNotice`, and zero credential inputs). None of these controls
+  submit the form or alter the `POST /checkout` request payload.
 - `CheckoutPage.tsx` gets the key from `keyForOrder` (`src/lib/idempotency.ts`: kept in `sessionStorage`,
   reused while cart and details are unchanged, new when they change), calls `api.checkout`, and on
   success saves the non-personal order receipt (`src/lib/receipt-store.ts`), calls `clearAttempt`,

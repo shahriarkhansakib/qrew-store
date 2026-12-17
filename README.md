@@ -29,9 +29,26 @@ which always passes.
 | `VITE_QREW_API_URL`        | Storefront API base URL, ending in `/api/storefront/v1` |
 | `VITE_QREW_STOREFRONT_KEY` | The channel's publishable key (`pk_live_…`)             |
 | `VITE_TURNSTILE_SITE_KEY`  | Cloudflare Turnstile site key                           |
+| `VITE_DEMO_PREVIEW`        | Optional (`true` by default). Set `false` to hide client-walkthrough demo preview UI |
 
-All three are **public**: they are built into the JavaScript every visitor downloads. Nothing secret
+All values are **public**: they are built into the JavaScript every visitor downloads. Nothing secret
 belongs in this repository.
+
+## Demo preview UI
+
+By default (`VITE_DEMO_PREVIEW` unset or `true`), the storefront renders clearly labeled demo preview
+surfaces for walkthrough features that require Qrew backend API endpoints before production use:
+
+- **Price sorting** on `/` (in-memory sort over currently loaded items)
+- **Coupon (`DEMO10`) and delivery fee estimates** on `/cart` and `/checkout` (separate from the real
+  items total)
+- **Online payment previews (`bKash`, `Nagad`, `Card`)** on `/checkout` (read-only `<dialog>` modal;
+  real orders remain cash on delivery)
+- **Order tracking preview** on `/track` (fictional 4-step status timeline)
+
+Every demo surface shows a red `Demo preview only — backend API integration required.` notice and
+never modifies `POST /checkout` payloads. Set `VITE_DEMO_PREVIEW=false` to hide all five surfaces and
+turn `/track` into a 404.
 
 ## Deploy (Cloudflare Pages)
 

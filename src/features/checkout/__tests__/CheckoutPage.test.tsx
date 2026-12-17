@@ -68,6 +68,7 @@ const shirtVariant = (over: Record<string, unknown> = {}) => ({
 function setup(
   responses: (Response | Error)[],
   product: () => Response | Error | Promise<Response> = () => json(productBody([shirtVariant()])),
+  demoPreview = true,
 ) {
   fetchMock = vi.fn((url: string) => {
     if (url.endsWith('/catalog')) {
@@ -81,9 +82,10 @@ function setup(
   vi.stubGlobal('fetch', fetchMock);
   cart = createCartStore(new MemoryStorage());
   cart.add(shirt, 2);
-  const api = createApi(config);
+  const runConfig = { ...config, demoPreview };
+  const api = createApi(runConfig);
   render(
-    <AppContext value={{ config, api, cart, catalog: createCatalogStore(api) }}>
+    <AppContext value={{ config: runConfig, api, cart, catalog: createCatalogStore(api) }}>
       <MemoryRouter initialEntries={['/checkout']}>
         <Routes>
           <Route path="/checkout" element={<CheckoutPage />} />
@@ -486,6 +488,99 @@ describe('CheckoutPage cart re-check', () => {
       giveToken('tok-1');
       expect(placeButton().disabled).toBe(true);
       expect(await screen.findByText(/Remove the items marked above/)).toBeTruthy();
+    });
+  });
+});
+
+describe('CheckoutPage demo payment modal, coupon, and delivery fee', () => {
+  describe('happy paths', () => {
+    it('opens the native dialog for bKash, Nagad, and Card demo triggers without submitting the form', async () => {
+      setup([]);
+      await ready();
+      fillForm();
+      giveToken('tok-1');
+
+      for (const [buttonName, heading] of [
+        ['bKash (Demo)', 'bKash payment preview'],
+        ['Nagad (Demo)', 'Nagad payment preview'],
+        ['Card (Demo)', 'Debit / Credit Card payment preview'],
+      ] as const) {
+        fireEvent.click(screen.getByRole('button', { name: buttonName }));
+        expect(screen.getByText(heading)).toBeTruthy();
+        expect(
+          screen.getAllByText('Demo preview only — backend API integration required.').length,
+        ).toBeGreaterThanOrEqual(2);
+        expect(checkoutCalls()).toHaveLength(0);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Continue with Cash on Delivery' }));
+      }
+
+      expect(screen.getByText('Cash on delivery (COD)')).toBeTruthy();
+      expect(checkoutCalls()).toHaveLength(0);
+    });
+
+    it('computes demo coupon + Dhaka vs outside-Dhaka fee estimates while keeping POST /checkout payload purely COD', async () => {
+      setup([placed()]);
+      await ready();
+      fillForm(); // sets District = Dhaka
+
+      // 2 x 250 = 500.00 subtotal; Dhaka fee = 60.00; before coupon = 560.00
+      expect(screen.getByText('Demo delivery estimate (Dhaka)')).toBeTruthy();
+      expect(screen.getByText(/560\.00/)).toBeTruthy();
+
+      // Switch to Sylhet -> 120.00 fee; apply DEMO10 -> -50.00 discount -> 500 - 50 + 120 = 570.00
+      type('District', 'Sylhet');
+      fireEvent.change(screen.getByLabelText(/Have a coupon\?/i), {
+        target: { value: 'DEMO10' },
+      });
+      fireEvent.keyDown(screen.getByLabelText(/Have a coupon\?/i), { key: 'Enter' });
+      expect(checkoutCalls()).toHaveLength(0);
+      expect(screen.getByText('Demo delivery estimate (Sylhet)')).toBeTruthy();
+      expect(screen.getByText('Demo coupon (DEMO10, 10%)')).toBeTruthy();
+      expect(screen.getByText(/570\.00/)).toBeTruthy();
+
+      giveToken('tok-1');
+      placeOrder();
+      await screen.findByText('Order placed');
+
+      expect(checkoutCalls()).toHaveLength(1);
+      const [, init] = checkoutCalls()[0] as [string, RequestInit];
+      const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+      expect(payload).toEqual({
+        customer: { name: 'Test Shopper', phone: '01712345678' },
+        address: '1 Demo Road',
+        district: 'Sylhet',
+        lines: [{ variantId: 'v1', quantity: 2 }],
+        turnstileToken: 'tok-1',
+      });
+    });
+  });
+
+  describe('edge cases', () => {
+    it('hides all demo payment buttons and demo estimate boxes when demoPreview is false', async () => {
+      setup([], undefined, false);
+      await ready();
+
+      expect(screen.queryByRole('button', { name: 'bKash (Demo)' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Nagad (Demo)' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Card (Demo)' })).toBeNull();
+      expect(screen.queryByLabelText(/Have a coupon\?/i)).toBeNull();
+      expect(
+        screen.queryByText('Demo preview only — backend API integration required.'),
+      ).toBeNull();
+    });
+  });
+
+  describe('error cases', () => {
+    it('rejects unknown coupon codes without submitting checkout', async () => {
+      setup([]);
+      await ready();
+      giveToken('tok-1');
+
+      fireEvent.change(screen.getByLabelText(/Have a coupon\?/i), { target: { value: 'NOPE' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply coupon' }));
+      expect(screen.getByText(/Unknown code\. Try DEMO10/i)).toBeTruthy();
+      expect(checkoutCalls()).toHaveLength(0);
     });
   });
 });

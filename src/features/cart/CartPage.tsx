@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { DemoApiNotice } from '../../components/DemoApiNotice';
+import { DemoCouponBox } from '../../components/DemoCouponBox';
 import { LineStatusNote } from '../../components/LineStatusNote';
 import { QuantityInput } from '../../components/QuantityInput';
 import { Empty } from '../../components/States';
 import { useApp, useCartLines } from '../../lib/app-context';
-import { totalMinor } from '../../lib/cart-store';
 import { isBlocking } from '../../lib/cart-refresh';
+import { totalMinor } from '../../lib/cart-store';
+import {
+  applyDemoCoupon,
+  DEMO_DHAKA_FEE_MINOR,
+  DEMO_OUTSIDE_DHAKA_FEE_MINOR,
+  isDemoPreviewEnabled,
+} from '../../lib/demo-preview';
 import { parseLineErrors } from '../../lib/errors';
 import { safeImageUrl } from '../../lib/product';
 import { formatPrice } from '../../lib/qrew-storefront';
@@ -14,7 +22,8 @@ import { useDocumentTitle } from '../../lib/use-document-title';
 
 export function CartPage() {
   useDocumentTitle('Cart');
-  const { cart } = useApp();
+  const { cart, config } = useApp();
+  const demoEnabled = isDemoPreviewEnabled(config);
   const lines = useCartLines();
   // Checkout sends line problems here ("not enough stock", "no longer sold") when it fails.
   const lineErrors = parseLineErrors(useLocation().state);
@@ -22,6 +31,7 @@ export function CartPage() {
   const refresh = useCartRefresh();
 
   const [confirmClear, setConfirmClear] = useState(false);
+  const [demoCouponCode, setDemoCouponCode] = useState<string | null>(null);
 
   if (lines.length === 0) {
     return (
@@ -34,7 +44,10 @@ export function CartPage() {
   }
 
   const currency = lines[0]?.currency ?? 'BDT';
-  const formattedTotal = formatPrice(totalMinor(lines), currency);
+  const subtotal = totalMinor(lines);
+  const formattedTotal = formatPrice(subtotal, currency);
+  const demoCoupon = demoCouponCode ? applyDemoCoupon(demoCouponCode, subtotal) : null;
+  const demoDiscountMinor = demoCoupon?.ok ? demoCoupon.discountMinor : 0;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,6 +159,41 @@ export function CartPage() {
       <p className="mt-1 text-xs text-stone-600">
         The final total is confirmed when you place the order.
       </p>
+
+      {demoEnabled && (
+        <section
+          aria-label="Demo coupon and delivery estimate"
+          className="mt-4 space-y-3 rounded-lg border border-dashed border-stone-300 bg-stone-50 p-3 text-sm"
+        >
+          <DemoCouponBox
+            idPrefix="cart"
+            subtotalMinor={subtotal}
+            appliedCode={demoCouponCode}
+            onChangeCode={setDemoCouponCode}
+          />
+          <p className="text-xs text-stone-700">
+            <strong>Demo delivery rates:</strong> Dhaka{' '}
+            {formatPrice(DEMO_DHAKA_FEE_MINOR, currency)} · Outside Dhaka{' '}
+            {formatPrice(DEMO_OUTSIDE_DHAKA_FEE_MINOR, currency)}
+          </p>
+          {demoCoupon?.ok && (
+            <dl className="space-y-1 border-t border-stone-200 pt-2 text-xs">
+              <div className="flex flex-wrap justify-between gap-2 text-stone-700">
+                <dt>Demo coupon ({demoCoupon.code}, 10%)</dt>
+                <dd>−{formatPrice(demoDiscountMinor, currency)}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 font-semibold text-stone-900">
+                <dt>Demo items subtotal after discount</dt>
+                <dd>{formatPrice(subtotal - demoDiscountMinor, currency)}</dd>
+              </div>
+            </dl>
+          )}
+          <DemoApiNotice>
+            Coupon validation and district delivery fee calculation use demo numbers here and are
+            not applied to real orders until Qrew adds coupon and shipping-fee endpoints.
+          </DemoApiNotice>
+        </section>
+      )}
       {refresh.blocked ? (
         <>
           <p role="alert" className="mt-4 text-sm text-red-700">

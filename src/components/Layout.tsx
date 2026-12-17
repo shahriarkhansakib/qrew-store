@@ -1,12 +1,14 @@
 import { type FormEvent, type MouseEvent, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import { useCartLines, useCatalog } from '../lib/app-context';
+import { useApp, useCartLines, useCatalog } from '../lib/app-context';
 import { itemCount } from '../lib/cart-store';
+import { isDemoPreviewEnabled } from '../lib/demo-preview';
 import { STORE_DETAILS } from '../lib/store-details';
 import { resolveStoreTitle } from '../lib/use-document-title';
 import { CartDrawer } from './CartDrawer';
 
 export function Layout() {
+  const { config } = useApp();
   const catalog = useCatalog();
   const count = itemCount(useCartLines());
   const { pathname } = useLocation();
@@ -106,6 +108,11 @@ export function Layout() {
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 py-4 text-sm text-stone-600 print:hidden">
         <span>{STORE_DETAILS.deliveryFeeNote}</span>
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+          {isDemoPreviewEnabled(config) && (
+            <Link to="/track" className="underline">
+              Track order
+            </Link>
+          )}
           <Link to="/contact" className="underline">
             Contact &amp; delivery
           </Link>
