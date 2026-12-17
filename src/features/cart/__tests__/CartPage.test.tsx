@@ -85,8 +85,12 @@ describe('CartPage re-check', () => {
       });
       expect(await screen.findByText(/Price changed from .*250.* to .*300/)).toBeTruthy();
       expect(cart.getSnapshot().find((l) => l.variantId === 'v1')?.priceMinor).toBe(30000);
-      // 2 x 300 + 1 x 250 = 850.00
-      expect(screen.getAllByText(/850\.00/).length).toBeGreaterThan(0);
+      // 2 x 300 + 1 x 250 = 850.00 shown in Subtotal and Total (items)
+      expect(screen.getByText('Subtotal')).toBeTruthy();
+      expect(screen.getByText('Delivery fee')).toBeTruthy();
+      expect(screen.getByText('Charged on delivery')).toBeTruthy();
+      expect(screen.getByText('Total (items)')).toBeTruthy();
+      expect(screen.getAllByText(/850\.00/).length).toBeGreaterThanOrEqual(2);
       fireEvent.click(screen.getByRole('link', { name: /checkout/i }));
       await screen.findByText('Checkout page');
     });

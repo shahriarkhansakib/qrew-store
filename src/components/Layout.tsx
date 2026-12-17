@@ -1,5 +1,5 @@
 import { type FormEvent, type MouseEvent, useEffect, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useCartLines, useCatalog } from '../lib/app-context';
 import { itemCount } from '../lib/cart-store';
 import { STORE_DETAILS } from '../lib/store-details';
@@ -10,7 +10,6 @@ export function Layout() {
   const catalog = useCatalog();
   const count = itemCount(useCartLines());
   const { pathname } = useLocation();
-  const [params] = useSearchParams();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -24,8 +23,6 @@ export function Layout() {
     catalog.state.status === 'ready' ? catalog.state.data.storeName : undefined,
   );
   const categories = catalog.state.status === 'ready' ? catalog.state.data.categories : [];
-  const activeCategory = pathname === '/' ? (params.get('category') ?? '') : null;
-  const activeQuery = pathname === '/' ? (params.get('q') ?? '') : '';
 
   function onCartClick(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -83,15 +80,11 @@ export function Layout() {
           </search>
         )}
 
-        {categories.length > 0 && (
+        {pathname !== '/' && categories.length > 0 && (
           <nav aria-label="Categories" className="mt-3 flex flex-wrap gap-2 text-sm">
             <Link
               to="/"
-              className={`rounded-md border px-2.5 py-1 ${
-                activeCategory === '' && !activeQuery
-                  ? 'border-stone-900 bg-stone-900 text-white'
-                  : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
-              }`}
+              className="rounded-md border border-stone-300 bg-white px-2.5 py-1 text-stone-700 hover:bg-stone-100"
             >
               All
             </Link>
@@ -99,11 +92,7 @@ export function Layout() {
               <Link
                 key={name}
                 to={`/?category=${encodeURIComponent(name)}`}
-                className={`rounded-md border px-2.5 py-1 wrap-break-word ${
-                  activeCategory === name
-                    ? 'border-stone-900 bg-stone-900 text-white'
-                    : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
-                }`}
+                className="rounded-md border border-stone-300 bg-white px-2.5 py-1 text-stone-700 hover:bg-stone-100 wrap-break-word"
               >
                 {name}
               </Link>

@@ -2,13 +2,14 @@
 
 ## What
 The cart page `/cart` and the slide-over mini-cart drawer (`src/components/CartDrawer.tsx`): lines
-with `-`/`+` quantity steppers and remove, line totals, cart total, "Continue shopping", inline
-"Clear cart" confirmation, and a link to checkout.
+with `-`/`+` quantity steppers and remove, line totals, a subtotal / delivery fee / total (items)
+breakdown, "Continue shopping", inline "Clear cart" confirmation, and a link to checkout.
 
 ## How
 - `CartPage.tsx` reads lines with `useCartLines()` and calls the store (`src/lib/cart-store.ts`), which
   keeps the cart in `localStorage` inside try/catch and drops corrupt or tampered saved data.
-- Totals use `totalMinor` (integer minor units) and are shown with `formatPrice`.
+- Totals use `totalMinor` (integer minor units) and are shown with `formatPrice` as a 3-row breakdown
+  (`Subtotal`, `Delivery fee: Charged on delivery`, and `Total (items)`).
 - `QuantityInput` (`src/components/`) wraps the number box with `-` / `+` stepper buttons (disabled at
   1 and 20) and lets the box be cleared while typing; **Remove** deletes the line.
 - **Clear cart** uses an inline confirmation ("Cancel" / "Confirm clear", no `window.confirm`) to
