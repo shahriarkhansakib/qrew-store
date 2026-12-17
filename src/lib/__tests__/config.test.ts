@@ -64,11 +64,12 @@ describe('invalidUrlEnv', () => {
 
 describe('readConfig', () => {
   describe('happy paths', () => {
-    it('returns the validated values', () => {
+    it('returns the validated values with demoPreview enabled by default', () => {
       expect(readConfig(valid)).toEqual({
         apiUrl: 'https://api.example.test/api/storefront/v1',
         storefrontKey: 'pk_live_demo',
         turnstileSiteKey: '1x00000000000000000000AA',
+        demoPreview: true,
       });
     });
   });
@@ -84,6 +85,11 @@ describe('readConfig', () => {
       expect(
         readConfig({ ...valid, VITE_QREW_STOREFRONT_KEY: ' pk_live_demo ' }).storefrontKey,
       ).toBe('pk_live_demo');
+    });
+
+    it('turns demoPreview off when VITE_DEMO_PREVIEW is false', () => {
+      expect(readConfig({ ...valid, VITE_DEMO_PREVIEW: 'false' }).demoPreview).toBe(false);
+      expect(readConfig({ ...valid, VITE_DEMO_PREVIEW: ' FALSE ' }).demoPreview).toBe(false);
     });
   });
 

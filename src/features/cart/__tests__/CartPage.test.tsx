@@ -42,7 +42,7 @@ let cart: ReturnType<typeof createCartStore>;
 let storage: MemoryStorage;
 
 /** `answers` maps a product id to its API response (an Error rejects like a network failure). */
-function setup(answers: Record<string, Response | Error>, failWrites = false) {
+function setup(answers: Record<string, Response | Error>, failWrites = false, demoPreview = true) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
@@ -58,9 +58,10 @@ function setup(answers: Record<string, Response | Error>, failWrites = false) {
   cart.add(line('v1', 'p1'), 2);
   cart.add(line('v2', 'p2'));
   storage.failWrites = failWrites;
-  const api = createApi(config);
+  const runConfig = { ...config, demoPreview };
+  const api = createApi(runConfig);
   render(
-    <AppContext value={{ config, api, cart, catalog: createCatalogStore(api) }}>
+    <AppContext value={{ config: runConfig, api, cart, catalog: createCatalogStore(api) }}>
       <MemoryRouter initialEntries={['/cart']}>
         <Routes>
           <Route path="/cart" element={<CartPage />} />
@@ -201,6 +202,63 @@ describe('CartPage steppers and clear cart', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm clear' }));
       expect(await screen.findByText('Your cart is empty')).toBeTruthy();
       expect(cart.getSnapshot()).toEqual([]);
+    });
+  });
+});
+
+describe('CartPage demo coupon and delivery estimate', () => {
+  const unchanged = () => ({
+    p1: product('p1', [variant('v1')]),
+    p2: product('p2', [variant('v2')]),
+  });
+
+  describe('happy paths', () => {
+    it('applies and removes DEMO10 in a separate demo block without altering real Subtotal or Total (items)', async () => {
+      setup(unchanged());
+      await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
+
+      expect(
+        screen.getByText('Demo preview only — backend API integration required.'),
+      ).toBeTruthy();
+      expect(screen.getByText(/Demo delivery rates:/)).toBeTruthy();
+
+      fireEvent.change(screen.getByLabelText(/Have a coupon\?/i), {
+        target: { value: 'demo10' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply coupon' }));
+
+      // Real subtotal is 2 * 250 + 1 * 250 = 750.00; 10% demo discount = 75.00; demo subtotal = 675.00
+      expect(screen.getByText('Demo coupon (DEMO10, 10%)')).toBeTruthy();
+      expect(screen.getByText(/675\.00/)).toBeTruthy();
+      // Real Subtotal and Total (items) remain 750.00
+      expect(screen.getAllByText(/750\.00/).length).toBeGreaterThanOrEqual(2);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove coupon' }));
+      expect(screen.queryByText('Demo coupon (DEMO10, 10%)')).toBeNull();
+    });
+  });
+
+  describe('edge cases', () => {
+    it('hides the demo coupon and delivery section when demoPreview is false', async () => {
+      setup(unchanged(), false, false);
+      await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
+      expect(screen.queryByLabelText(/Have a coupon\?/i)).toBeNull();
+      expect(
+        screen.queryByText('Demo preview only — backend API integration required.'),
+      ).toBeNull();
+    });
+  });
+
+  describe('error cases', () => {
+    it('shows a validation message for unknown coupon codes', async () => {
+      setup(unchanged());
+      await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
+
+      fireEvent.change(screen.getByLabelText(/Have a coupon\?/i), {
+        target: { value: 'INVALID' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply coupon' }));
+      expect(screen.getByText(/Unknown code\. Try DEMO10/i)).toBeTruthy();
     });
   });
 });

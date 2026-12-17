@@ -1,10 +1,13 @@
 import { invalidUrlEnv, missingEnv } from './config-check';
+import { parseDemoPreview } from './demo-preview';
 
 export interface Config {
   /** Storefront API base URL without a trailing slash. */
   apiUrl: string;
   storefrontKey: string;
   turnstileSiteKey: string;
+  /** Optional walkthrough demo preview toggle (defaults to `true` unless `VITE_DEMO_PREVIEW=false`). */
+  demoPreview?: boolean;
 }
 
 export class ConfigError extends Error {
@@ -27,5 +30,6 @@ export function readConfig(env: Record<string, unknown> = import.meta.env): Conf
     apiUrl,
     storefrontKey: text('VITE_QREW_STOREFRONT_KEY'),
     turnstileSiteKey: text('VITE_TURNSTILE_SITE_KEY'),
+    demoPreview: parseDemoPreview(env),
   };
 }

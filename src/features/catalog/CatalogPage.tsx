@@ -1,7 +1,9 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { DemoApiNotice } from '../../components/DemoApiNotice';
 import { Empty, ErrorState } from '../../components/States';
 import { useApp, useCatalog } from '../../lib/app-context';
+import { isDemoPreviewEnabled, type ProductSort, sortLoadedProducts } from '../../lib/demo-preview';
 import type { Product } from '../../lib/qrew-storefront';
 import { useAsync } from '../../lib/use-async';
 import { resolveStoreTitle, useDocumentTitle } from '../../lib/use-document-title';
@@ -30,12 +32,14 @@ function ProductGridSkeleton() {
 }
 
 export function CatalogPage() {
-  const { api } = useApp();
+  const { api, config } = useApp();
+  const demoEnabled = isDemoPreviewEnabled(config);
   const catalog = useCatalog();
   useDocumentTitle();
   const [params, setParams] = useSearchParams();
   const category = params.get('category') ?? '';
   const q = params.get('q') ?? '';
+  const [sort, setSort] = useState<ProductSort>('newest');
 
   const first = useAsync(() => api.products({ category, q, limit: PAGE_SIZE }), [api, category, q]);
 
@@ -107,6 +111,7 @@ export function CatalogPage() {
   );
   const categories = catalog.state.status === 'ready' ? catalog.state.data.categories : [];
   const items = first.state.status === 'ready' ? [...first.state.data.items, ...more] : [];
+  const displayedItems = demoEnabled ? sortLoadedProducts(items, sort) : items;
   const hasFilters = category !== '' || q !== '';
 
   return (
@@ -196,8 +201,35 @@ export function CatalogPage() {
         )}
         {items.length > 0 && (
           <>
+            {demoEnabled && (
+              <div className="mb-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
+                  <label htmlFor="product-sort" className="font-medium text-stone-700">
+                    Sort by
+                  </label>
+                  <select
+                    id="product-sort"
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value as ProductSort)}
+                    className="input w-auto min-w-44 py-1.5 text-sm"
+                  >
+                    <option value="newest">Newest</option>
+                    <option value="price_asc">Price: Low to High (Demo)</option>
+                    <option value="price_desc">Price: High to Low (Demo)</option>
+                  </select>
+                </div>
+                {sort !== 'newest' && (
+                  <DemoApiNotice>
+                    Price sorting currently reorders only the {items.length} loaded items in memory.
+                    Sorting across all pages requires a backend{' '}
+                    <code className="font-mono">sort</code> parameter on{' '}
+                    <code className="font-mono">GET /catalog/products</code>.
+                  </DemoApiNotice>
+                )}
+              </div>
+            )}
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-              {items.map((product) => (
+              {displayedItems.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </ul>
