@@ -1,18 +1,27 @@
 # checkout
 
 ## What
-The checkout page `/checkout`: order summary, name, mobile, district, address, optional note, the
-Turnstile human check, links to `/terms` and `/privacy`, and Place order (guest, cash on delivery).
+The checkout page `/checkout`: collapsible order summary with "Edit cart", name, mobile, district
+(with suggestions), address, optional note (with live character counter), opt-in saved delivery
+details, the Turnstile human check, links to `/terms` and `/privacy`, and Place order (guest, cash
+on delivery).
 
 ## How
 - `validate.ts` checks the form before any request: the API's limits (name 1 to 200, address 5 to 800,
   district 2 to 100 characters, after trimming) with plain messages, and the phone via
   `src/lib/phone.ts` (sent as `01XXXXXXXXX`).
+- `districts.ts` holds shop-specific district suggestions (`DISTRICTS`) wired to `<datalist id="district-list">`; free text (2–100 chars) stays valid.
+- `saved-details.ts` manages opt-in `localStorage` persistence (`qrew-store.delivery-details`) for
+  name, phone, district and address only (never `note`). The checkbox is unchecked by default, saves
+  only after a successful checkout, and "Forget saved details" clears the key.
 - `useCartRefresh()` re-checks prices and availability when the page opens (same logic as the cart).
-  Place order is disabled while this check runs, and gone or sold-out lines show a Remove button and block it until removed.
+  The order summary uses a `<details>` element keeping the item count and total visible in `<summary>`,
+  and auto-expands if any line is blocking or has a stock error. Place order is disabled while this check
+  runs, and gone or sold-out lines show a Remove button and block it until removed.
 - `CheckoutPage.tsx` gets the key from `keyForOrder` (`src/lib/idempotency.ts`: kept in `sessionStorage`,
   reused while cart and details are unchanged, new when they change), calls `api.checkout`, and on
-  success calls `clearAttempt`, clears the cart and goes to `/order/:orderNumber`.
+  success saves the non-personal order receipt (`src/lib/receipt-store.ts`), calls `clearAttempt`,
+  clears the cart and goes to `/order/:orderNumber`.
 - On any failure it shows `describeError(...)` (`src/lib/errors.ts`): the banner, field messages, and
   stock messages on the matching order lines (`lineErrorsByVariant`: keyed by variant id; when items are
   no longer sold and no line is named, every line is flagged). "Change in cart" passes them to `/cart`. It then clears the token and bumps `resetCount`.

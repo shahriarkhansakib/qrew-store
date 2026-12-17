@@ -7,8 +7,10 @@ import { AppContext } from '../../../lib/app-context';
 import { createCartStore } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { clearAttempt } from '../../../lib/idempotency';
+import { loadReceipt, RECEIPT_STORAGE_KEY } from '../../../lib/receipt-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
 import { CheckoutPage } from '../CheckoutPage';
+import { clearSavedDetails, SAVED_DETAILS_KEY, saveDetails } from '../saved-details';
 import type { TurnstileApi } from '../turnstile-loader';
 
 type Options = Parameters<TurnstileApi['render']>[1];
@@ -105,6 +107,8 @@ beforeEach(() => {
   };
   window.turnstile = turnstile as unknown as TurnstileApi;
   sessionStorage.clear();
+  localStorage.clear();
+  clearSavedDetails();
   clearAttempt();
 });
 
@@ -160,7 +164,96 @@ describe('CheckoutPage', () => {
         turnstileToken: 'tok-1',
       });
       expect(cart.getSnapshot()).toEqual([]);
-      expect(sessionStorage.length).toBe(0);
+      expect(sessionStorage.getItem('qrew-store.checkout-attempt')).toBeNull();
+      expect(loadReceipt(1001)).toEqual({
+        orderNumber: 1001,
+        totalMinor: 50000,
+        currency: 'BDT',
+        lines: [
+          {
+            productName: 'Cotton shirt',
+            variantLabel: 'Size: M',
+            quantity: 2,
+            priceMinor: 25000,
+            currency: 'BDT',
+          },
+        ],
+      });
+    });
+
+    it('offers district suggestions, an Edit cart link, collapsible summary with total, and note counter', async () => {
+      setup([]);
+      await ready();
+
+      expect(screen.getByRole('link', { name: 'Edit cart' }).getAttribute('href')).toBe('/cart');
+      expect(screen.getByText(/Total .*500/)).toBeTruthy();
+
+      const districtInput = screen.getByLabelText('District');
+      expect(districtInput.getAttribute('list')).toBe('district-list');
+      expect(document.querySelector('#district-list option[value="Dhaka"]')).toBeTruthy();
+
+      expect(screen.getByText('0 / 500')).toBeTruthy();
+      type('Note (optional)', 'Call before arriving');
+      expect(screen.getByText('20 / 500')).toBeTruthy();
+    });
+
+    it('saves delivery details on successful checkout only when opted in, and prefills next visit', async () => {
+      setup([placed()]);
+      await ready();
+      fillForm();
+      type('Note (optional)', 'Gate code 123');
+
+      const checkbox = screen.getByRole('checkbox', {
+        name: /remember my delivery details in this browser \(stored on this device only\)/i,
+      }) as HTMLInputElement;
+      expect(checkbox.checked).toBe(false);
+
+      fireEvent.click(checkbox);
+      giveToken('tok-1');
+      placeOrder();
+      await screen.findByText('Order placed');
+
+      const raw = JSON.parse(localStorage.getItem(SAVED_DETAILS_KEY) ?? '{}') as Record<
+        string,
+        unknown
+      >;
+      expect(raw).toEqual({
+        name: 'Test Shopper',
+        phone: '01712345678',
+        district: 'Dhaka',
+        address: '1 Demo Road',
+      });
+      expect('note' in raw).toBe(false);
+
+      cleanup();
+      setup([]);
+      await ready();
+      expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Test Shopper');
+      expect((screen.getByLabelText('Mobile number') as HTMLInputElement).value).toBe(
+        '01712345678',
+      );
+      expect((screen.getByLabelText('District') as HTMLInputElement).value).toBe('Dhaka');
+      expect((screen.getByLabelText('Delivery address') as HTMLInputElement).value).toBe(
+        '1 Demo Road',
+      );
+      expect((screen.getByLabelText('Note (optional)') as HTMLTextAreaElement).value).toBe('');
+    });
+
+    it('clears all saved delivery details when Forget saved details is clicked', async () => {
+      saveDetails({
+        name: 'Test Shopper',
+        phone: '01712345678',
+        district: 'Dhaka',
+        address: '1 Demo Road',
+      });
+      setup([]);
+      await ready();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Forget saved details' }));
+      expect(localStorage.getItem(SAVED_DETAILS_KEY)).toBeNull();
+      expect(localStorage.length).toBe(0);
+      expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('');
+      expect(screen.queryByRole('button', { name: 'Forget saved details' })).toBeNull();
     });
 
     it('links to the terms and privacy policy from the checkout form', async () => {
@@ -283,8 +376,24 @@ describe('CheckoutPage', () => {
       fillForm();
       giveToken('tok-1');
       placeOrder();
-      await screen.findByText(/cart changed/i);
-      expect(sessionStorage.length).toBe(0);
+      expect(await screen.findByText(/cart changed/i)).toBeTruthy();
+      expect(sessionStorage.getItem('qrew-store.checkout-attempt')).toBeNull();
+      expect(sessionStorage.getItem(RECEIPT_STORAGE_KEY)).toBeNull();
+      expect(localStorage.getItem(SAVED_DETAILS_KEY)).toBeNull();
+    });
+
+    it('does not save delivery details or order receipt when checkout fails', async () => {
+      setup([apiError(500, 'SOMETHING_ELSE')]);
+      await ready();
+      fillForm();
+      fireEvent.click(screen.getByRole('checkbox', { name: /remember my delivery details/i }));
+      giveToken('tok-1');
+      placeOrder();
+
+      await screen.findByText('Something went wrong. Please try again.');
+      expect(localStorage.getItem(SAVED_DETAILS_KEY)).toBeNull();
+      expect(sessionStorage.getItem(RECEIPT_STORAGE_KEY)).toBeNull();
+      expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Test Shopper');
     });
   });
 });

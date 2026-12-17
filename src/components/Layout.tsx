@@ -27,7 +27,7 @@ export function Layout() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4">
-      <header className="border-b border-stone-200 py-4">
+      <header className="border-b border-stone-200 py-4 print:hidden">
         <div className="flex items-center justify-between gap-3">
           <Link to="/" className="min-w-0 truncate text-lg font-bold">
             {storeName}
@@ -89,7 +89,7 @@ export function Layout() {
       <main className="flex-1 py-6">
         <Outlet />
       </main>
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 py-4 text-sm text-stone-600">
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 py-4 text-sm text-stone-600 print:hidden">
         <span>Cash on delivery. Delivery fee is charged on delivery.</span>
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
           <Link to="/privacy" className="underline">
