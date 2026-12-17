@@ -11,13 +11,36 @@ interface Props {
 }
 
 /**
- * A number box that can be cleared while typing. It only reports valid quantities; on blur it shows the
- * real value again, so an empty box never deletes a cart line or snaps back mid-edit.
+ * A quantity control with `-` / `+` stepper buttons and a number box that can be cleared while
+ * typing. It only reports valid quantities (1 to 20); on blur it shows the real value again, so an
+ * empty box never deletes a cart line or snaps back mid-edit.
  */
-export function QuantityInput({ id, label, value, onCommit, className = 'input w-20' }: Props) {
+export function QuantityInput({
+  id,
+  label,
+  value,
+  onCommit,
+  className = 'input w-16 text-center',
+}: Props) {
   const [draft, setDraft] = useState<string | null>(null);
+
+  function step(delta: number) {
+    const next = Math.min(MAX_QUANTITY, Math.max(1, value + delta));
+    setDraft(null);
+    if (next !== value) onCommit(next);
+  }
+
   return (
-    <>
+    <div className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => step(-1)}
+        disabled={value <= 1}
+        aria-label={`Decrease ${label}`}
+        className="btn min-h-11 min-w-11 px-0"
+      >
+        −
+      </button>
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -41,6 +64,15 @@ export function QuantityInput({ id, label, value, onCommit, className = 'input w
         onBlur={() => setDraft(null)}
         className={className}
       />
-    </>
+      <button
+        type="button"
+        onClick={() => step(1)}
+        disabled={value >= MAX_QUANTITY}
+        aria-label={`Increase ${label}`}
+        className="btn min-h-11 min-w-11 px-0"
+      >
+        +
+      </button>
+    </div>
   );
 }

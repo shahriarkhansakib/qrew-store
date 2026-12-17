@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { LineStatusNote } from '../../components/LineStatusNote';
 import { QuantityInput } from '../../components/QuantityInput';
@@ -20,6 +21,8 @@ export function CartPage() {
   // Prices and availability are re-checked against the API every time the cart is opened.
   const refresh = useCartRefresh();
 
+  const [confirmClear, setConfirmClear] = useState(false);
+
   if (lines.length === 0) {
     return (
       <Empty title="Your cart is empty">
@@ -33,7 +36,36 @@ export function CartPage() {
   const currency = lines[0]?.currency ?? 'BDT';
   return (
     <>
-      <h1 className="text-2xl font-bold">Your cart</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">Your cart</h1>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <Link to="/" className="underline">
+            Continue shopping
+          </Link>
+          {confirmClear ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span>Clear all items?</span>
+              <button type="button" onClick={() => setConfirmClear(false)} className="btn">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  cart.clear();
+                  setConfirmClear(false);
+                }}
+                className="btn btn-primary"
+              >
+                Confirm clear
+              </button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setConfirmClear(true)} className="underline">
+              Clear cart
+            </button>
+          )}
+        </div>
+      </div>
       <div aria-live="polite" className="mt-1 text-sm text-stone-600">
         {refresh.checking && <p>Checking prices and availability…</p>}
         {!refresh.checking && refresh.unchecked && (

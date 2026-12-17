@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from '../../../lib/api';
 import { AppContext } from '../../../lib/app-context';
-import { createCartStore } from '../../../lib/cart-store';
+import { createCartStore, MAX_QUANTITY } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
 import { CartPage } from '../CartPage';
@@ -39,9 +39,10 @@ const variant = (id: string, over: Record<string, unknown> = {}) => ({
 });
 
 let cart: ReturnType<typeof createCartStore>;
+let storage: MemoryStorage;
 
 /** `answers` maps a product id to its API response (an Error rejects like a network failure). */
-function setup(answers: Record<string, Response | Error>) {
+function setup(answers: Record<string, Response | Error>, failWrites = false) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
@@ -52,9 +53,11 @@ function setup(answers: Record<string, Response | Error>) {
       return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer.clone());
     }),
   );
-  cart = createCartStore(new MemoryStorage());
+  storage = new MemoryStorage();
+  cart = createCartStore(storage);
   cart.add(line('v1', 'p1'), 2);
   cart.add(line('v2', 'p2'));
+  storage.failWrites = failWrites;
   const api = createApi(config);
   render(
     <AppContext value={{ config, api, cart, catalog: createCatalogStore(api) }}>
@@ -124,6 +127,76 @@ describe('CartPage re-check', () => {
       setup({ p2: product('p2', [variant('v2', { available: false })]) });
       expect(await screen.findByText(/No longer sold/)).toBeTruthy();
       expect(await screen.findByText(/Sold out/)).toBeTruthy();
+    });
+  });
+});
+
+describe('CartPage steppers and clear cart', () => {
+  const unchanged = () => ({
+    p1: product('p1', [variant('v1')]),
+    p2: product('p2', [variant('v2')]),
+  });
+
+  describe('happy paths', () => {
+    it('increments and decrements quantity via + and - buttons and updates totals', async () => {
+      setup(unchanged());
+      await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Increase Quantity of Item p1' }));
+      expect(cart.getSnapshot().find((l) => l.variantId === 'v1')?.quantity).toBe(3);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Decrease Quantity of Item p1' }));
+      expect(cart.getSnapshot().find((l) => l.variantId === 'v1')?.quantity).toBe(2);
+      expect(screen.getByRole('link', { name: 'Continue shopping' }).getAttribute('href')).toBe(
+        '/',
+      );
+    });
+
+    it('clears the cart and storage only after inline confirmation', async () => {
+      setup(unchanged());
+      await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear cart' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(cart.getSnapshot()).toHaveLength(2);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear cart' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm clear' }));
+      expect(await screen.findByText('Your cart is empty')).toBeTruthy();
+      expect(cart.getSnapshot()).toEqual([]);
+      expect(JSON.parse(storage.getItem('qrew-store.cart') ?? '[]')).toEqual([]);
+    });
+  });
+
+  describe('edge cases', () => {
+    it('disables - at 1 and + at 20', async () => {
+      setup(unchanged());
+      await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
+
+      const decP2 = screen.getByRole('button', {
+        name: 'Decrease Quantity of Item p2',
+      }) as HTMLButtonElement;
+      expect(decP2.disabled).toBe(true);
+
+      cart.setQuantity('v1', MAX_QUANTITY);
+      await waitFor(() => {
+        const incP1 = screen.getByRole('button', {
+          name: 'Increase Quantity of Item p1',
+        }) as HTMLButtonElement;
+        expect(incP1.disabled).toBe(true);
+      });
+    });
+  });
+
+  describe('error cases', () => {
+    it('still clears the in-memory cart when localStorage writes throw', async () => {
+      setup(unchanged(), true);
+      await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear cart' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm clear' }));
+      expect(await screen.findByText('Your cart is empty')).toBeTruthy();
+      expect(cart.getSnapshot()).toEqual([]);
     });
   });
 });

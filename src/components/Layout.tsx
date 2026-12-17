@@ -1,9 +1,10 @@
-import type { FormEvent } from 'react';
+import { type FormEvent, type MouseEvent, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useCartLines, useCatalog } from '../lib/app-context';
 import { itemCount } from '../lib/cart-store';
 import { STORE_DETAILS } from '../lib/store-details';
 import { resolveStoreTitle } from '../lib/use-document-title';
+import { CartDrawer } from './CartDrawer';
 
 export function Layout() {
   const catalog = useCatalog();
@@ -11,6 +12,13 @@ export function Layout() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Close the mini-cart drawer whenever navigation changes the route.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname triggers drawer close
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
 
   const storeName = resolveStoreTitle(
     catalog.state.status === 'ready' ? catalog.state.data.storeName : undefined,
@@ -18,6 +26,22 @@ export function Layout() {
   const categories = catalog.state.status === 'ready' ? catalog.state.data.categories : [];
   const activeCategory = pathname === '/' ? (params.get('category') ?? '') : null;
   const activeQuery = pathname === '/' ? (params.get('q') ?? '') : '';
+
+  function onCartClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0 ||
+      pathname === '/cart' ||
+      pathname === '/checkout'
+    ) {
+      return;
+    }
+    event.preventDefault();
+    setDrawerOpen(true);
+  }
 
   function onSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +57,7 @@ export function Layout() {
           <Link to="/" className="min-w-0 truncate text-lg font-bold">
             {storeName}
           </Link>
-          <Link to="/cart" className="btn shrink-0">
+          <Link to="/cart" onClick={onCartClick} className="btn shrink-0">
             Cart ({count})
           </Link>
         </div>
@@ -104,6 +128,7 @@ export function Layout() {
           </Link>
         </nav>
       </footer>
+      <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </div>
   );
 }

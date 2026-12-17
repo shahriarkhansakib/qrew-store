@@ -20,6 +20,16 @@ body {
   }
 }
 
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(28 25 23 / 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 @media print {
   body {
     background: #fff;
