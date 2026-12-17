@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Empty, ErrorState, Loading } from '../../components/States';
-import { useApp } from '../../lib/app-context';
+import { useApp, useCartLines } from '../../lib/app-context';
+import { canAddLine, MAX_LINES, MAX_QUANTITY } from '../../lib/cart-store';
 import { QuantityInput } from '../../components/QuantityInput';
 import {
   defaultSelection,
@@ -40,9 +41,11 @@ export function ProductPage() {
 
 function ProductDetail({ product }: { product: Product }) {
   const { cart } = useApp();
+  const cartLines = useCartLines();
   const [selection, setSelection] = useState(() => defaultSelection(product));
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [limitError, setLimitError] = useState<string | null>(null);
 
   const variant = findVariant(product, selection);
   const image = imageFor(product, variant?.id ?? null);
@@ -51,6 +54,18 @@ function ProductDetail({ product }: { product: Product }) {
 
   function add() {
     if (!variant || !canBuy) return;
+    const check = canAddLine(cartLines, variant.id, quantity);
+    if (check === 'max_quantity') {
+      setAdded(false);
+      setLimitError(`You can order at most ${MAX_QUANTITY} of this item.`);
+      return;
+    }
+    if (check === 'max_lines') {
+      setAdded(false);
+      setLimitError(`Your cart can hold at most ${MAX_LINES} different items.`);
+      return;
+    }
+    setLimitError(null);
     cart.add(
       {
         variantId: variant.id,
@@ -118,6 +133,7 @@ function ProductDetail({ product }: { product: Product }) {
                   onClick={() => {
                     setSelection({ ...selection, [name]: value });
                     setAdded(false);
+                    setLimitError(null);
                   }}
                   className={`btn ${selection[name] === value ? 'btn-primary' : ''}`}
                 >
@@ -144,14 +160,21 @@ function ProductDetail({ product }: { product: Product }) {
               onCommit={(next) => {
                 setQuantity(next);
                 setAdded(false);
+                setLimitError(null);
               }}
-              className="input w-24"
+              className="input w-16 text-center"
             />
           </div>
           <button type="button" onClick={add} disabled={!canBuy} className="btn btn-primary">
             Add to cart
           </button>
         </div>
+
+        {limitError && (
+          <p role="alert" className="mt-3 text-sm text-amber-800">
+            {limitError}
+          </p>
+        )}
 
         {added && (
           <p role="status" className="mt-3 text-sm text-green-800">

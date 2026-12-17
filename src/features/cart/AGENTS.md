@@ -1,15 +1,22 @@
 # cart
 
 ## What
-The cart page `/cart`: lines with quantity change and remove, line totals, the cart total and a link
-to checkout.
+The cart page `/cart` and the slide-over mini-cart drawer (`src/components/CartDrawer.tsx`): lines
+with `-`/`+` quantity steppers and remove, line totals, cart total, "Continue shopping", inline
+"Clear cart" confirmation, and a link to checkout.
 
 ## How
 - `CartPage.tsx` reads lines with `useCartLines()` and calls the store (`src/lib/cart-store.ts`), which
   keeps the cart in `localStorage` inside try/catch and drops corrupt or tampered saved data.
 - Totals use `totalMinor` (integer minor units) and are shown with `formatPrice`.
-- `QuantityInput` (`src/components/`) lets the box be cleared while typing and only reports valid
-  quantities (1 to 20); **Remove** deletes the line.
+- `QuantityInput` (`src/components/`) wraps the number box with `-` / `+` stepper buttons (disabled at
+  1 and 20) and lets the box be cleared while typing; **Remove** deletes the line.
+- **Clear cart** uses an inline confirmation ("Cancel" / "Confirm clear", no `window.confirm`) to
+  empty the cart and `localStorage`.
+- `CartDrawer.tsx` (`src/components/`) uses a native `<dialog>` with `showModal()` opened from the
+  header `"Cart (N)"` link on non-`/cart` and non-`/checkout` routes (keeping the link real for
+  middle-click/no-JS). Totals in the drawer are labeled as estimated until refreshed on `/cart` or
+  `/checkout`.
 - Checkout links here with router state `{ lineErrors }` (by variant id); `parseLineErrors` shows them
   under the matching lines ("Only 1 left", "may no longer be sold").
 - On open, `useCartRefresh()` (`src/lib/use-cart-refresh.ts`) re-fetches each line's product once, saves
