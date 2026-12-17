@@ -30,6 +30,11 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+.breadcrumb > ol > li + li::before {
+  content: "/" / "";
+  color: var(--color-stone-400);
+}
+
 @media print {
   body {
     background: #fff;

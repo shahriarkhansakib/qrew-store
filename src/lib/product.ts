@@ -80,3 +80,61 @@ export function textField(product: Product, name: string): string | null {
   const value = product.fields[name];
   return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
+
+/** Images whose URLs pass `safeImageUrl`. */
+export function safeImages(product: Product): Product['images'] {
+  return product.images.filter((image) => safeImageUrl(image.url) !== null);
+}
+
+const RESERVED_FIELDS = new Set(['description', 'category']);
+
+function formatFieldValue(value: unknown): string | null {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed !== '' ? trimmed : null;
+  }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? String(value) : null;
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'Yes' : 'No';
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0 || !value.every((item) => typeof item === 'string')) return null;
+    const parts = value.map((item) => item.trim()).filter((item) => item !== '');
+    return parts.length > 0 ? parts.join(', ') : null;
+  }
+  return null;
+}
+
+/**
+ * Extra public fields (beyond `description` and `category`) formatted as plain text.
+ * Skips empty values, objects, and arrays containing non-strings.
+ */
+export function extraFields(product: Product): { label: string; value: string }[] {
+  const result: { label: string; value: string }[] = [];
+  for (const [key, raw] of Object.entries(product.fields)) {
+    if (RESERVED_FIELDS.has(key)) continue;
+    const formatted = formatFieldValue(raw);
+    if (formatted !== null) result.push({ label: key, value: formatted });
+  }
+  return result;
+}
+
+/**
+ * True when selecting `optionName = value` (alongside the other currently selected options)
+ * leads to an available variant.
+ */
+export function isOptionAvailable(
+  product: Product,
+  selection: Record<string, string>,
+  optionName: string,
+  value: string,
+): boolean {
+  const candidate = { ...selection, [optionName]: value };
+  return product.variants.some(
+    (variant) =>
+      variant.available &&
+      product.optionNames.every((name) => variant.options[name] === candidate[name]),
+  );
+}
