@@ -181,12 +181,30 @@ describe('CheckoutPage', () => {
       });
     });
 
-    it('offers district suggestions, an Edit cart link, collapsible summary with total, and note counter', async () => {
+    it('offers district suggestions, an Edit cart link, collapsible summary with subtotal/delivery/total, COD payment method, and note counter', async () => {
       setup([]);
       await ready();
 
       expect(screen.getByRole('link', { name: 'Edit cart' }).getAttribute('href')).toBe('/cart');
       expect(screen.getByText(/Total .*500/)).toBeTruthy();
+      expect(screen.getByText('Subtotal')).toBeTruthy();
+      expect(screen.getByText('Delivery fee')).toBeTruthy();
+      expect(screen.getByText('Charged on delivery')).toBeTruthy();
+      expect(screen.getByText('Total (items)')).toBeTruthy();
+
+      // Collapsing <details> still keeps item count and total visible in <summary>.
+      const details = document.querySelector('details') as HTMLDetailsElement;
+      details.open = false;
+      fireEvent(details, new Event('toggle'));
+      const summary = details.querySelector('summary');
+      expect(summary?.textContent).toMatch(/2 items/);
+      expect(summary?.textContent).toMatch(/Total .*500/);
+
+      expect(screen.getByRole('heading', { name: 'Payment method' })).toBeTruthy();
+      expect(screen.getByText('Cash on delivery (COD)')).toBeTruthy();
+      expect(
+        screen.getByText('Pay in cash when your order is delivered. No online payment is taken.'),
+      ).toBeTruthy();
 
       const districtInput = screen.getByLabelText('District');
       expect(districtInput.getAttribute('list')).toBe('district-list');

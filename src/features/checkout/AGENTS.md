@@ -1,10 +1,11 @@
 # checkout
 
 ## What
-The checkout page `/checkout`: collapsible order summary with "Edit cart", name, mobile, district
-(with suggestions), address, optional note (with live character counter), opt-in saved delivery
-details, the Turnstile human check, links to `/terms` and `/privacy`, and Place order (guest, cash
-on delivery).
+The checkout page `/checkout`: collapsible order summary with "Edit cart" and a subtotal / delivery
+fee / total (items) breakdown, name, mobile, district (with suggestions), address, optional note
+(with live character counter), opt-in saved delivery details, an explicit Payment method (Cash on
+delivery) section, the Turnstile human check, links to `/terms` and `/privacy`, and Place order
+(guest, cash on delivery).
 
 ## How
 - `validate.ts` checks the form before any request: the API's limits (name 1 to 200, address 5 to 800,
@@ -16,8 +17,10 @@ on delivery).
   only after a successful checkout, and "Forget saved details" clears the key.
 - `useCartRefresh()` re-checks prices and availability when the page opens (same logic as the cart).
   The order summary uses a `<details>` element keeping the item count and total visible in `<summary>`,
-  and auto-expands if any line is blocking or has a stock error. Place order is disabled while this check
-  runs, and gone or sold-out lines show a Remove button and block it until removed.
+  with `Subtotal`, `Delivery fee: Charged on delivery`, and `Total (items)` below the items, and
+  auto-expands if any line is blocking or has a stock error. Above Turnstile, a static Payment method
+  card identifies Cash on delivery (COD). Place order is disabled while this check runs, and gone or
+  sold-out lines show a Remove button and block it until removed.
 - `CheckoutPage.tsx` gets the key from `keyForOrder` (`src/lib/idempotency.ts`: kept in `sessionStorage`,
   reused while cart and details are unchanged, new when they change), calls `api.checkout`, and on
   success saves the non-personal order receipt (`src/lib/receipt-store.ts`), calls `clearAttempt`,

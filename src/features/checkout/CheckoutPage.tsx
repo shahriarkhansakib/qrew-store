@@ -249,9 +249,21 @@ export function CheckoutPage() {
             </li>
           ))}
         </ul>
+        <dl className="space-y-1.5 border-t border-stone-200 p-3 text-sm">
+          <div className="flex flex-wrap justify-between gap-2">
+            <dt className="text-stone-600">Subtotal</dt>
+            <dd>{formattedTotal}</dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-2">
+            <dt className="text-stone-600">Delivery fee</dt>
+            <dd className="text-stone-600">Charged on delivery</dd>
+          </div>
+          <div className="flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-2 font-bold">
+            <dt>Total (items)</dt>
+            <dd>{formattedTotal}</dd>
+          </div>
+        </dl>
       </details>
-
-      <p className="mt-2 text-sm text-stone-600">Delivery fee is charged on delivery.</p>
 
       <form onSubmit={onSubmit} noValidate className="mt-2">
         {field('name', 'Name', { autoComplete: 'name' })}
@@ -308,6 +320,18 @@ export function CheckoutPage() {
             </button>
           )}
         </div>
+
+        <section aria-labelledby="payment-method-heading" className="mt-4">
+          <h2 id="payment-method-heading" className="text-sm font-medium">
+            Payment method
+          </h2>
+          <div className="mt-1 rounded-lg border border-stone-300 bg-white p-3 text-sm">
+            <p className="font-semibold text-stone-900">Cash on delivery (COD)</p>
+            <p className="mt-0.5 text-stone-600">
+              Pay in cash when your order is delivered. No online payment is taken.
+            </p>
+          </div>
+        </section>
 
         <div className="mt-4">
           <Turnstile siteKey={config.turnstileSiteKey} onToken={setToken} resetCount={resetCount} />

@@ -59,7 +59,7 @@ afterEach(() => {
 
 describe('Layout and navigation', () => {
   describe('happy paths', () => {
-    it('shows storeName in header, sets document.title, renders categories, and hides header search on /', async () => {
+    it('shows storeName in header, sets document.title, and hides header search and categories on /', async () => {
       setup(
         '/',
         json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops', 'Caps'] }),
@@ -68,16 +68,15 @@ describe('Layout and navigation', () => {
       expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
       expect(document.title).toBe('Example Demo Shop');
 
-      const nav = screen.getByRole('navigation', { name: 'Categories' });
-      expect(nav.querySelector('a[href="/?category=Tops"]')?.textContent).toBe('Tops');
-      expect(nav.querySelector('a[href="/?category=Caps"]')?.textContent).toBe('Caps');
-
-      // Home keeps only CatalogPage's search input (never two search fields on /).
+      // Home keeps only CatalogPage's category buttons and search input (no duplicate header bars).
+      expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Tops' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Caps' })).toBeTruthy();
       expect(screen.getAllByRole('searchbox')).toHaveLength(1);
       expect(screen.queryByRole('link', { name: /staff login/i })).toBeNull();
     });
 
-    it('submits the header search box from /cart to /?q=<term>', async () => {
+    it('shows header categories and submits the header search box from /cart to /?q=<term>', async () => {
       setup(
         '/cart',
         json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
@@ -85,6 +84,9 @@ describe('Layout and navigation', () => {
 
       expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
       expect(document.title).toBe('Cart — Example Demo Shop');
+
+      const nav = screen.getByRole('navigation', { name: 'Categories' });
+      expect(nav.querySelector('a[href="/?category=Tops"]')?.textContent).toBe('Tops');
 
       const input = screen.getByPlaceholderText('Search products');
       fireEvent.change(input, { target: { value: '  cotton shirt  ' } });

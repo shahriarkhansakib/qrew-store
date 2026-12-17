@@ -34,6 +34,7 @@ export function CartPage() {
   }
 
   const currency = lines[0]?.currency ?? 'BDT';
+  const formattedTotal = formatPrice(totalMinor(lines), currency);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,12 +129,22 @@ export function CartPage() {
         })}
       </ul>
 
-      <p className="mt-4 flex justify-between text-lg font-bold">
-        <span>Total</span>
-        <span>{formatPrice(totalMinor(lines), currency)}</span>
-      </p>
-      <p className="mt-1 text-sm text-stone-600">
-        Delivery fee is charged on delivery. The final total is confirmed when you place the order.
+      <dl className="mt-4 space-y-1.5 rounded-lg border border-stone-200 bg-white p-3 text-sm">
+        <div className="flex flex-wrap justify-between gap-2">
+          <dt className="text-stone-600">Subtotal</dt>
+          <dd>{formattedTotal}</dd>
+        </div>
+        <div className="flex flex-wrap justify-between gap-2">
+          <dt className="text-stone-600">Delivery fee</dt>
+          <dd className="text-stone-600">Charged on delivery</dd>
+        </div>
+        <div className="flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-2 text-base font-bold">
+          <dt>Total (items)</dt>
+          <dd>{formattedTotal}</dd>
+        </div>
+      </dl>
+      <p className="mt-1 text-xs text-stone-600">
+        The final total is confirmed when you place the order.
       </p>
       {refresh.blocked ? (
         <>
