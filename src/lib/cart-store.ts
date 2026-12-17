@@ -19,7 +19,22 @@ export interface CartLine {
 
 export type Cart = readonly CartLine[];
 
+export type AddLineCheck = 'ok' | 'max_lines' | 'max_quantity';
+
 const clamp = (quantity: number) => Math.min(MAX_QUANTITY, Math.max(0, Math.floor(quantity)));
+
+/** Checks whether `quantity` of `variantId` can be added without hitting the 50-line or 20-unit cap. */
+export function canAddLine(cart: Cart, variantId: string, quantity = 1): AddLineCheck {
+  const addQty = Number.isFinite(quantity) ? Math.floor(quantity) : 0;
+  if (addQty < 1) return 'ok';
+  const existing = cart.find((item) => item.variantId === variantId);
+  if (existing) {
+    return existing.quantity + addQty > MAX_QUANTITY ? 'max_quantity' : 'ok';
+  }
+  if (cart.length >= MAX_LINES) return 'max_lines';
+  if (addQty > MAX_QUANTITY) return 'max_quantity';
+  return 'ok';
+}
 
 /** Adds `quantity` of a variant, merging with an existing line. Unchanged when the cart is full. */
 export function addLine(cart: Cart, line: Omit<CartLine, 'quantity'>, quantity = 1): Cart {

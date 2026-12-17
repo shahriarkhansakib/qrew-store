@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   addLine,
+  canAddLine,
   type CartLine,
   createCartStore,
   itemCount,
@@ -247,6 +248,44 @@ describe('createCartStore', () => {
       const store = createCartStore(null);
       store.add(shirt);
       expect(store.getSnapshot()).toHaveLength(1);
+    });
+  });
+});
+
+describe('canAddLine', () => {
+  describe('happy paths', () => {
+    it('returns ok when adding a new variant or incrementing below the limit', () => {
+      expect(canAddLine([], shirt.variantId, 1)).toBe('ok');
+      const cart = addLine([], shirt, MAX_QUANTITY - 1);
+      expect(canAddLine(cart, shirt.variantId, 1)).toBe('ok');
+    });
+  });
+
+  describe('edge cases', () => {
+    it('returns max_quantity when adding would exceed 20 of an existing variant', () => {
+      const cart = addLine([], shirt, MAX_QUANTITY);
+      expect(canAddLine(cart, shirt.variantId, 1)).toBe('max_quantity');
+      const almostFull = addLine([], shirt, MAX_QUANTITY - 1);
+      expect(canAddLine(almostFull, shirt.variantId, 2)).toBe('max_quantity');
+    });
+
+    it('returns max_lines for a new variant at 50 lines while still allowing an existing one', () => {
+      let cart = addLine([], shirt);
+      for (let i = 1; i < MAX_LINES; i++) cart = addLine(cart, { ...mug, variantId: `v${i}` });
+      expect(canAddLine(cart, 'one-more', 1)).toBe('max_lines');
+      expect(canAddLine(cart, shirt.variantId, 1)).toBe('ok');
+    });
+
+    it('returns max_quantity when requesting more than 20 of a new variant', () => {
+      expect(canAddLine([], shirt.variantId, MAX_QUANTITY + 1)).toBe('max_quantity');
+    });
+  });
+
+  describe('error cases', () => {
+    it('returns ok for zero, negative or NaN quantities (ignored by addLine)', () => {
+      expect(canAddLine([], shirt.variantId, 0)).toBe('ok');
+      expect(canAddLine([], shirt.variantId, -2)).toBe('ok');
+      expect(canAddLine([], shirt.variantId, Number.NaN)).toBe('ok');
     });
   });
 });

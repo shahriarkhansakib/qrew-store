@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Empty, ErrorState, Loading } from '../../components/States';
+import { Empty, ErrorState } from '../../components/States';
 import { useApp, useCatalog } from '../../lib/app-context';
 import type { Product } from '../../lib/qrew-storefront';
 import { useAsync } from '../../lib/use-async';
@@ -8,6 +8,26 @@ import { resolveStoreTitle, useDocumentTitle } from '../../lib/use-document-titl
 import { ProductCard } from './ProductCard';
 
 const PAGE_SIZE = 24;
+const SKELETON_SLOTS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'] as const;
+
+function ProductGridSkeleton() {
+  return (
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Loading products…</span>
+      <ul aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        {SKELETON_SLOTS.map((slot) => (
+          <li key={slot} className="overflow-hidden rounded-lg border border-stone-200 bg-white">
+            <div className="aspect-square animate-pulse bg-stone-200/70" />
+            <div className="space-y-2 p-3">
+              <div className="h-4 w-3/4 animate-pulse rounded bg-stone-200/70" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-stone-200/70" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function CatalogPage() {
   const { api } = useApp();
@@ -160,7 +180,7 @@ export function CatalogPage() {
       )}
 
       <section className="mt-6" aria-live="polite">
-        {first.state.status === 'loading' && <Loading label="Loading products…" />}
+        {first.state.status === 'loading' && <ProductGridSkeleton />}
         {first.state.status === 'error' && (
           <ErrorState error={first.state.error} onRetry={onRetry} />
         )}
@@ -175,15 +195,21 @@ export function CatalogPage() {
           </Empty>
         )}
         {items.length > 0 && (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {items.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </ul>
+          <>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {items.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </ul>
+            <p className="mt-4 text-center text-xs text-stone-600">
+              Showing {items.length} {items.length === 1 ? 'product' : 'products'}
+              {first.state.status === 'ready' && !nextCursor ? ' · End of catalogue' : ''}
+            </p>
+          </>
         )}
         {moreError !== null && <ErrorState error={moreError} />}
         {first.state.status === 'ready' && nextCursor && (
-          <div className="mt-6 text-center">
+          <div className="mt-4 text-center">
             <button type="button" onClick={loadMore} disabled={loadingMore} className="btn">
               {loadingMore ? 'Loading…' : 'Load more'}
             </button>

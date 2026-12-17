@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../../App';
 import { createApi } from '../../../lib/api';
 import { AppContext } from '../../../lib/app-context';
-import { createCartStore } from '../../../lib/cart-store';
+import { createCartStore, MAX_LINES, MAX_QUANTITY } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
 
@@ -23,14 +23,21 @@ function LocationProbe() {
   return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 }
 
-function setup(initialPath: string, handler: (url: string) => Response | Error) {
+function setup(
+  initialPath: string,
+  handler: (url: string) => Response | Error | Promise<Response>,
+  seedCart?: (cart: ReturnType<typeof createCartStore>) => void,
+) {
   const fetchMock = vi.fn((url: string) => {
     const answer = handler(url);
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer.clone());
+    if (answer instanceof Error) return Promise.reject(answer);
+    if (answer instanceof Promise) return answer.then((res) => res.clone());
+    return Promise.resolve(answer.clone());
   });
   vi.stubGlobal('fetch', fetchMock);
   const api = createApi(config);
   const cart = createCartStore(new MemoryStorage());
+  seedCart?.(cart);
   const catalog = createCatalogStore(api);
 
   render(
@@ -41,7 +48,7 @@ function setup(initialPath: string, handler: (url: string) => Response | Error) 
       </MemoryRouter>
     </AppContext>,
   );
-  return fetchMock;
+  return { fetchMock, cart };
 }
 
 afterEach(() => {
@@ -83,7 +90,7 @@ describe('CatalogPage', () => {
     });
 
     it('fetches GET /catalog once across /, /privacy, and /terms', async () => {
-      const fetchMock = setup('/', (url) => {
+      const { fetchMock } = setup('/', (url) => {
         if (url.endsWith('/catalog')) {
           return json({ storeName: 'Demo Shop', currency: 'BDT', categories: ['Tops'] });
         }
@@ -99,9 +106,183 @@ describe('CatalogPage', () => {
       const catalogCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/catalog'));
       expect(catalogCalls).toHaveLength(1);
     });
+
+    it('quick-adds a single-variant product, shows option count on multi-variant cards, and shows end-of-catalogue count', async () => {
+      const { cart } = setup('/', (url) => {
+        if (url.endsWith('/catalog')) {
+          return json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] });
+        }
+        return json({
+          items: [
+            {
+              id: 'p-mug',
+              name: 'Ceramic Mug',
+              fields: {},
+              optionNames: [],
+              images: [{ url: 'https://cdn.example.test/mug.jpg', alt: 'Mug', variantId: null }],
+              variants: [
+                { id: 'v-mug', options: {}, priceMinor: 12000, currency: 'BDT', available: true },
+              ],
+            },
+            {
+              id: 'p-shirt',
+              name: 'Cotton Shirt',
+              fields: {},
+              optionNames: ['Size'],
+              images: [],
+              variants: [
+                {
+                  id: 'v-s',
+                  options: { Size: 'S' },
+                  priceMinor: 25000,
+                  currency: 'BDT',
+                  available: true,
+                },
+                {
+                  id: 'v-m',
+                  options: { Size: 'M' },
+                  priceMinor: 27000,
+                  currency: 'BDT',
+                  available: true,
+                },
+              ],
+            },
+          ],
+          nextCursor: null,
+        });
+      });
+
+      expect(await screen.findByText('Ceramic Mug')).toBeTruthy();
+      expect(screen.getByText('2 options')).toBeTruthy();
+      expect(screen.getByText('Showing 2 products · End of catalogue')).toBeTruthy();
+
+      const quickButtons = screen.getAllByRole('button', { name: /quick add/i });
+      expect(quickButtons).toHaveLength(1);
+      fireEvent.click(quickButtons[0] as HTMLElement);
+
+      expect(screen.getByText('Added to cart.')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Cart (1)' })).toBeTruthy();
+      expect(cart.getSnapshot()).toEqual([
+        {
+          variantId: 'v-mug',
+          productId: 'p-mug',
+          productName: 'Ceramic Mug',
+          variantLabel: '',
+          priceMinor: 12000,
+          currency: 'BDT',
+          quantity: 1,
+          imageUrl: 'https://cdn.example.test/mug.jpg',
+        },
+      ]);
+    });
   });
 
   describe('edge cases', () => {
+    it('shows a skeleton grid with screen-reader text while loading and omits quick-add for sold-out items', async () => {
+      let resolveProducts!: (res: Response) => void;
+      setup('/', (url) => {
+        if (url.endsWith('/catalog')) {
+          return json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] });
+        }
+        return new Promise<Response>((resolve) => {
+          resolveProducts = resolve;
+        });
+      });
+
+      const loadingText = screen.getByText('Loading products…');
+      expect(loadingText.closest('[role="status"]')).toBeTruthy();
+
+      resolveProducts(
+        json({
+          items: [
+            {
+              id: 'p-out',
+              name: 'Sold Out Cap',
+              fields: {},
+              optionNames: [],
+              images: [],
+              variants: [
+                { id: 'v-out', options: {}, priceMinor: 15000, currency: 'BDT', available: false },
+              ],
+            },
+          ],
+          nextCursor: 'page-2',
+        }),
+      );
+
+      expect(await screen.findByText('Sold Out Cap')).toBeTruthy();
+      expect(screen.getByText('Sold out')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /quick add/i })).toBeNull();
+      expect(screen.getByText('Showing 1 product')).toBeTruthy();
+      expect(screen.queryByText(/End of catalogue/)).toBeNull();
+    });
+
+    it('shows feedback when quick-add hits the 20-unit or 50-line cart limit', async () => {
+      const mugProduct = {
+        id: 'p-mug',
+        name: 'Ceramic Mug',
+        fields: {},
+        optionNames: [],
+        images: [],
+        variants: [
+          { id: 'v-mug', options: {}, priceMinor: 12000, currency: 'BDT', available: true },
+        ],
+      };
+
+      const { cart: maxQtyCart } = setup(
+        '/',
+        (url) =>
+          url.endsWith('/catalog')
+            ? json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] })
+            : json({ items: [mugProduct], nextCursor: null }),
+        (store) => {
+          store.add(
+            {
+              variantId: 'v-mug',
+              productId: 'p-mug',
+              productName: 'Ceramic Mug',
+              variantLabel: '',
+              priceMinor: 12000,
+              currency: 'BDT',
+              imageUrl: null,
+            },
+            MAX_QUANTITY,
+          );
+        },
+      );
+
+      expect(await screen.findByText('Ceramic Mug')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /quick add/i }));
+      expect(screen.getByText(`Max ${MAX_QUANTITY} per item.`)).toBeTruthy();
+      expect(maxQtyCart.getSnapshot()[0]?.quantity).toBe(MAX_QUANTITY);
+
+      cleanup();
+      const { cart: fullCart } = setup(
+        '/',
+        (url) =>
+          url.endsWith('/catalog')
+            ? json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] })
+            : json({ items: [mugProduct], nextCursor: null }),
+        (store) => {
+          for (let i = 0; i < MAX_LINES; i++) {
+            store.add({
+              variantId: `v-other-${i}`,
+              productId: `p-other-${i}`,
+              productName: `Item ${i}`,
+              variantLabel: '',
+              priceMinor: 1000,
+              currency: 'BDT',
+              imageUrl: null,
+            });
+          }
+        },
+      );
+
+      expect(await screen.findByText('Ceramic Mug')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /quick add/i }));
+      expect(screen.getByText(`Cart limit of ${MAX_LINES} items reached.`)).toBeTruthy();
+      expect(fullCart.getSnapshot()).toHaveLength(MAX_LINES);
+    });
     it('shows Clear filters inside the empty state when filters return no products', async () => {
       setup('/?q=বাংলা', (url) => {
         if (url.endsWith('/catalog')) {
@@ -121,7 +302,7 @@ describe('CatalogPage', () => {
   describe('error cases', () => {
     it('retries both catalog and products when Try again is clicked after a failure', async () => {
       let attempt = 0;
-      const fetchMock = setup('/', (url) => {
+      const { fetchMock } = setup('/', (url) => {
         attempt += 1;
         if (attempt <= 2) {
           return json({ error: { code: 'RATE_LIMITED', message: 'slow down' } }, 429);
