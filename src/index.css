@@ -19,3 +19,10 @@ body {
     @apply min-h-11 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-stone-900;
   }
 }
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+}

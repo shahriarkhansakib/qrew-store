@@ -1,15 +1,18 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { LineStatusNote } from '../../components/LineStatusNote';
 import { Empty } from '../../components/States';
 import { useApp, useCartLines } from '../../lib/app-context';
 import { isBlocking } from '../../lib/cart-refresh';
-import { toCheckoutLines, totalMinor } from '../../lib/cart-store';
+import { itemCount, toCheckoutLines, totalMinor } from '../../lib/cart-store';
 import { describeError, type FormField, lineErrorsByVariant } from '../../lib/errors';
 import { clearAttempt, keyForOrder } from '../../lib/idempotency';
 import { formatPrice } from '../../lib/qrew-storefront';
+import { type OrderReceipt, saveReceipt } from '../../lib/receipt-store';
 import { useCartRefresh } from '../../lib/use-cart-refresh';
 import { useDocumentTitle } from '../../lib/use-document-title';
+import { DISTRICTS } from './districts';
+import { clearSavedDetails, loadSavedDetails, saveDetails } from './saved-details';
 import { Turnstile } from './Turnstile';
 import { type CheckoutForm, emptyForm, NOTE_MAX, validateCheckout } from './validate';
 
@@ -19,6 +22,12 @@ interface FieldProps {
   type?: string;
   autoComplete?: string;
   inputMode?: 'tel' | 'text';
+  list?: string;
+}
+
+function defaultSummaryOpen(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+  return window.matchMedia('(min-width: 640px)').matches;
 }
 
 export function CheckoutPage() {
@@ -29,13 +38,24 @@ export function CheckoutPage() {
   // Prices and availability are re-checked against the API when checkout opens.
   const refresh = useCartRefresh();
 
-  const [form, setForm] = useState<CheckoutForm>(emptyForm);
+  const [initialSaved] = useState(() => loadSavedDetails());
+  const [hasSavedDetails, setHasSavedDetails] = useState(() => initialSaved !== null);
+  const [remember, setRemember] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(defaultSummaryOpen);
+  const [form, setForm] = useState<CheckoutForm>(() =>
+    initialSaved ? { ...emptyForm, ...initialSaved } : emptyForm,
+  );
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [resetCount, setResetCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+
+  const hasLineError = Object.keys(lineErrors).length > 0;
+  useEffect(() => {
+    if (refresh.blocked || hasLineError) setSummaryOpen(true);
+  }, [refresh.blocked, hasLineError]);
 
   if (lines.length === 0) {
     return (
@@ -48,9 +68,18 @@ export function CheckoutPage() {
   }
 
   const currency = lines[0]?.currency ?? 'BDT';
+  const count = itemCount(lines);
+  const formattedTotal = formatPrice(totalMinor(lines), currency);
 
   function set(field: keyof CheckoutForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function forgetSaved() {
+    clearSavedDetails();
+    setHasSavedDetails(false);
+    setRemember(false);
+    setForm((current) => ({ ...emptyForm, note: current.note }));
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -86,11 +115,32 @@ export function CheckoutPage() {
         },
         key,
       );
+      if (remember) {
+        saveDetails({
+          name: values.name,
+          phone: values.phone,
+          district: values.district,
+          address: values.address,
+        });
+      }
+      const receipt: OrderReceipt = {
+        orderNumber: order.orderNumber,
+        totalMinor: order.totalMinor,
+        currency: order.currency,
+        lines: lines.map((line) => ({
+          productName: line.productName,
+          variantLabel: line.variantLabel,
+          quantity: line.quantity,
+          priceMinor: line.priceMinor,
+          currency: line.currency,
+        })),
+      };
+      saveReceipt(receipt);
       clearAttempt();
       cart.clear();
       navigate(`/order/${order.orderNumber}`, {
         replace: true,
-        state: { totalMinor: order.totalMinor, currency: order.currency },
+        state: receipt,
       });
     } catch (error) {
       const info = describeError(error);
@@ -138,7 +188,13 @@ export function CheckoutPage() {
       <h1 className="text-2xl font-bold">Checkout</h1>
       <p className="mt-1 text-sm text-stone-600">Cash on delivery. No payment is taken online.</p>
 
-      <h2 className="mt-4 font-semibold">Your order</h2>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Your order</h2>
+        <Link to="/cart" className="text-sm underline">
+          Edit cart
+        </Link>
+      </div>
+
       <div aria-live="polite" className="text-sm text-stone-600">
         {refresh.checking && <p>Checking prices and availability…</p>}
         {!refresh.checking && refresh.unchecked && (
@@ -150,48 +206,67 @@ export function CheckoutPage() {
           </p>
         )}
       </div>
-      <ul className="mt-2 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white text-sm">
-        {lines.map((line) => (
-          <li key={line.variantId} className="p-3">
-            <div className="flex justify-between gap-2">
-              <span>
-                {line.productName}
-                {line.variantLabel && ` (${line.variantLabel})`} × {line.quantity}
-              </span>
-              <span>{formatPrice(line.priceMinor * line.quantity, line.currency)}</span>
-            </div>
-            <LineStatusNote status={refresh.statuses[line.variantId]} currency={line.currency} />
-            {isBlocking(refresh.statuses[line.variantId]) && (
-              <button
-                type="button"
-                onClick={() => cart.remove(line.variantId)}
-                className="btn btn-primary mt-2"
-              >
-                Remove {line.productName}
-              </button>
-            )}
-            {lineErrors[line.variantId] && (
-              <p className="mt-1 text-red-700">
-                {lineErrors[line.variantId]}{' '}
-                <Link to="/cart" state={{ lineErrors }} className="underline">
-                  Change in cart
-                </Link>
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 flex justify-between font-bold">
-        <span>Total</span>
-        <span>{formatPrice(totalMinor(lines), currency)}</span>
-      </p>
-      <p className="text-sm text-stone-600">Delivery fee is charged on delivery.</p>
+
+      <details
+        open={summaryOpen}
+        onToggle={(event) => setSummaryOpen(event.currentTarget.open)}
+        className="mt-2 rounded-lg border border-stone-200 bg-white text-sm"
+      >
+        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900">
+          <span>
+            {count} {count === 1 ? 'item' : 'items'}
+          </span>
+          <span className="font-bold">Total {formattedTotal}</span>
+        </summary>
+        <ul className="divide-y divide-stone-200 border-t border-stone-200">
+          {lines.map((line) => (
+            <li key={line.variantId} className="p-3">
+              <div className="flex justify-between gap-2">
+                <span>
+                  {line.productName}
+                  {line.variantLabel && ` (${line.variantLabel})`} × {line.quantity}
+                </span>
+                <span>{formatPrice(line.priceMinor * line.quantity, line.currency)}</span>
+              </div>
+              <LineStatusNote status={refresh.statuses[line.variantId]} currency={line.currency} />
+              {isBlocking(refresh.statuses[line.variantId]) && (
+                <button
+                  type="button"
+                  onClick={() => cart.remove(line.variantId)}
+                  className="btn btn-primary mt-2"
+                >
+                  Remove {line.productName}
+                </button>
+              )}
+              {lineErrors[line.variantId] && (
+                <p className="mt-1 text-red-700">
+                  {lineErrors[line.variantId]}{' '}
+                  <Link to="/cart" state={{ lineErrors }} className="underline">
+                    Change in cart
+                  </Link>
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <p className="mt-2 text-sm text-stone-600">Delivery fee is charged on delivery.</p>
 
       <form onSubmit={onSubmit} noValidate className="mt-2">
         {field('name', 'Name', { autoComplete: 'name' })}
         {field('phone', 'Mobile number', { type: 'tel', inputMode: 'tel', autoComplete: 'tel' })}
-        {field('district', 'District', { autoComplete: 'address-level1' })}
+        {field('district', 'District', {
+          autoComplete: 'address-level1',
+          list: 'district-list',
+        })}
+        <datalist id="district-list">
+          {DISTRICTS.map((district) => (
+            <option key={district} value={district} />
+          ))}
+        </datalist>
         {field('address', 'Delivery address', { autoComplete: 'street-address' })}
+
         <div className="mt-4">
           <label htmlFor="note" className="block text-sm font-medium">
             Note (optional)
@@ -204,13 +279,33 @@ export function CheckoutPage() {
             value={form.note}
             onChange={(event) => set('note', event.target.value)}
             aria-invalid={fieldErrors.note ? true : undefined}
-            aria-describedby={fieldErrors.note ? 'note-error' : undefined}
+            aria-describedby={fieldErrors.note ? 'note-error note-count' : 'note-count'}
             className="input mt-1"
           />
+          <p id="note-count" className="mt-1 text-right text-xs text-stone-600">
+            {form.note.length} / {NOTE_MAX}
+          </p>
           {fieldErrors.note && (
             <p id="note-error" className="mt-1 text-sm text-red-700">
               {fieldErrors.note}
             </p>
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-start gap-2 text-sm text-stone-700">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(event) => setRemember(event.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0"
+            />
+            <span>Remember my delivery details in this browser (stored on this device only)</span>
+          </label>
+          {hasSavedDetails && (
+            <button type="button" onClick={forgetSaved} className="text-sm underline">
+              Forget saved details
+            </button>
           )}
         </div>
 
