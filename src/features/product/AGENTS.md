@@ -1,16 +1,29 @@
 # product
 
 ## What
-The product page `/products/:id`: images, option pickers, price, availability, quantity (1 to 20) and
-Add to cart. An unknown id shows a "Product not found" state.
+The product page `/products/:id`: breadcrumbs, interactive image gallery, option pickers with
+unavailable-combination hints, price, availability, "In cart: N" indicator, quantity (1 to 20),
+Add to cart with cap feedback, extra public specification fields, and a "Related products" strip.
+An unknown id shows a "Product not found" state.
 
 ## How
-- `ProductPage.tsx` loads the product, then `ProductDetail` keeps the chosen options in state and finds
-  the variant with `findVariant` (`src/lib/product.ts`). The variant's own image is shown when it has one.
+- `ProductPage.tsx` loads the product via `useAsync`, renders `Breadcrumbs` (`src/components/Breadcrumbs.tsx`)
+  for `Shop / <category> / <product>`, and tracks `selection` and `selectedImageUrl` in `ProductDetail`.
+- Thumbnail buttons use `safeImages` (`src/lib/product.ts`) and re-validate the main image with
+  `safeImageUrl`; switching to a variant with its own `variantId` image resets `selectedImageUrl`
+  so that variant's image takes over.
+- Option buttons use `isOptionAvailable` (`src/lib/product.ts`): unavailable combinations remain
+  clickable (so shoppers can switch options freely) with `aria-disabled="true"` and a `(sold out)`
+  text hint.
 - Add to cart checks `canAddLine` (`src/lib/cart-store.ts`) before calling `cart.add`, showing a clear
-  limit message when hitting 20 units of a variant or 50 distinct cart lines.
-- A combination with no variant says "This combination is not sold"; a sold-out variant disables the button.
+  limit message when hitting 20 units of a variant or 50 distinct cart lines, and displays `"In cart: N"`
+  when the selected variant is already in the cart.
+- Extra public fields (beyond `description` and `category`) are formatted by `extraFields`
+  (`src/lib/product.ts`) and rendered as plain React text in a `<dl>` (no `dangerouslySetInnerHTML`).
+- When `fields.category` is set, `RelatedProducts` fetches `api.products({ category, limit: 5 })`,
+  excludes the current product, shows up to 4 items, and hides silently on error or empty results.
 
 ## Why
 The cart line stores a snapshot of name, label and price so the cart renders without the API. The API
-still computes the real total at checkout, so a stale price can only be shown, never charged.
+still computes the real total at checkout, so a stale price can only be shown, never charged. All
+staff-authored product fields and image URLs are untrusted and rendered safely as text or `http(s)` URLs.

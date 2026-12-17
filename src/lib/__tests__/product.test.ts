@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultSelection,
+  extraFields,
   findVariant,
   hasPriceRange,
   imageFor,
+  isOptionAvailable,
   isSoldOut,
   lowestPriceVariant,
   optionValues,
+  safeImages,
   safeImageUrl,
   textField,
   variantLabel,
@@ -135,6 +138,72 @@ describe('product helpers', () => {
         images: [{ url: 'javascript:alert(1)', alt: null, variantId: null }],
       };
       expect(imageFor(unsafe, null)).toBeNull();
+      expect(safeImages(unsafe)).toEqual([]);
+    });
+  });
+});
+
+describe('extraFields and isOptionAvailable', () => {
+  describe('happy paths', () => {
+    it('formats string, number, boolean and string[] fields while skipping description and category', () => {
+      const detailed: Product = {
+        ...plain,
+        fields: {
+          category: 'Clothing',
+          description: 'Soft',
+          fabric: '100% Cotton',
+          weightGrams: 220,
+          washable: true,
+          preShrunk: false,
+          tags: ['summer', 'বাংলা'],
+        },
+      };
+      expect(extraFields(detailed)).toEqual([
+        { label: 'fabric', value: '100% Cotton' },
+        { label: 'weightGrams', value: '220' },
+        { label: 'washable', value: 'Yes' },
+        { label: 'preShrunk', value: 'No' },
+        { label: 'tags', value: 'summer, বাংলা' },
+      ]);
+    });
+
+    it('detects whether an option value leads to an available variant', () => {
+      const selection = { Size: 'L', Colour: 'Blue' };
+      expect(isOptionAvailable(shirt, selection, 'Size', 'L')).toBe(true);
+      expect(isOptionAvailable(shirt, selection, 'Colour', 'Red')).toBe(true);
+      expect(isOptionAvailable(shirt, selection, 'Size', 'M')).toBe(false);
+    });
+  });
+
+  describe('edge cases', () => {
+    it('keeps HTML-like values as plain text and ignores empty strings or empty arrays', () => {
+      const tricky: Product = {
+        ...plain,
+        fields: {
+          care: '<img src=x onerror=alert(1)>',
+          blank: '   ',
+          emptyList: [],
+          whitespaceList: [' ', ''],
+        },
+      };
+      expect(extraFields(tricky)).toEqual([
+        { label: 'care', value: '<img src=x onerror=alert(1)>' },
+      ]);
+    });
+  });
+
+  describe('error cases', () => {
+    it('skips objects, NaN, null and arrays with non-string items', () => {
+      const malformed: Product = {
+        ...plain,
+        fields: {
+          nested: { a: 1 } as unknown as string,
+          mixed: ['ok', 42] as unknown as string[],
+          badNum: Number.NaN,
+          nothing: null as unknown as string,
+        },
+      };
+      expect(extraFields(malformed)).toEqual([]);
     });
   });
 });
