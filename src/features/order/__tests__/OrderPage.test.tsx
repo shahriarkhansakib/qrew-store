@@ -79,6 +79,9 @@ describe('OrderPage', () => {
       expect(screen.getByText(/Cotton shirt \(Size: M\) × 2/)).toBeTruthy();
       expect(screen.getByText('Total')).toBeTruthy();
       expect(screen.getAllByText(/500/).length).toBeGreaterThan(0);
+      expect(screen.getByRole('link', { name: 'Contact us' }).getAttribute('href')).toBe(
+        '/contact',
+      );
     });
 
     it('copies the order number with visible confirmation and prints on click', async () => {

@@ -44,12 +44,13 @@ belongs in this repository.
 5. Give the Qrew operator the resulting `https://<project>.pages.dev` origin: it must be added to the
    storefront channel's allowed origins and to the Turnstile widget's hostnames.
 
-## Legal pages (`/privacy` and `/terms`)
+## Store details and legal pages (`/contact`, `/privacy` and `/terms`)
 
-The privacy policy and terms of sale pages in `src/features/legal/` are **templates, not legal
-advice**. Before launching a store, replace every placeholder in
-`src/features/legal/legal-details.ts` (address, contact details, delivery terms, cancellation and
-return rules) with your own business terms and have them reviewed as needed.
+The contact/delivery page (`src/features/contact/`) and privacy policy and terms of sale pages
+(`src/features/legal/`) are **templates, not legal advice**. Before launching a store, replace
+**every** placeholder in `src/lib/store-details.ts` (address, contact details, delivery terms,
+cancellation and return rules) with your own business details so shoppers never see a half-filled
+mix, and have the legal text reviewed as needed.
 
 ## Working on this repository
 

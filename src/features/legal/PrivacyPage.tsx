@@ -1,6 +1,6 @@
+import { STORE_DETAILS } from '../../lib/store-details';
 import { useDocumentTitle } from '../../lib/use-document-title';
 import { BusinessName, DetailValue, LegalLayout, useStoreIdentity } from './LegalLayout';
-import { LEGAL_DETAILS } from './legal-details';
 
 export function PrivacyPage() {
   useDocumentTitle('Privacy policy');
@@ -12,8 +12,8 @@ export function PrivacyPage() {
         <h2 className="text-base font-semibold text-stone-900">1. Who we are</h2>
         <p>
           You are shopping with <BusinessName storeName={storeName} />, located at{' '}
-          <DetailValue value={LEGAL_DETAILS.businessAddress} />. If you have questions about this
-          policy, contact us at <DetailValue value={LEGAL_DETAILS.contact} />.
+          <DetailValue value={STORE_DETAILS.businessAddress} />. If you have questions about this
+          policy, contact us at <DetailValue value={STORE_DETAILS.contact} />.
         </p>
       </section>
 
@@ -84,10 +84,10 @@ export function PrivacyPage() {
           5. Retention and deletion requests
         </h2>
         <p>
-          We keep order records for <DetailValue value={LEGAL_DETAILS.retentionPeriod} /> to
+          We keep order records for <DetailValue value={STORE_DETAILS.retentionPeriod} /> to
           complete deliveries and meet business or legal obligations. You may ask to review,
           correct, or delete your personal details at any time by contacting{' '}
-          <DetailValue value={LEGAL_DETAILS.contact} /> with your order number or phone number.
+          <DetailValue value={STORE_DETAILS.contact} /> with your order number or phone number.
         </p>
       </section>
     </LegalLayout>

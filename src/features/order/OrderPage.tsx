@@ -69,6 +69,13 @@ export function OrderPage() {
       <p className="mt-2 text-sm text-stone-600">
         The shop will call you to confirm. Delivery fee is charged on delivery.
       </p>
+      <p className="mt-2 text-sm text-stone-600 print:hidden">
+        Need help with your order?{' '}
+        <Link to="/contact" className="underline">
+          Contact us
+        </Link>
+        .
+      </p>
 
       <div className="mt-6 flex flex-wrap justify-center gap-2 print:hidden">
         {orderNumber && (
