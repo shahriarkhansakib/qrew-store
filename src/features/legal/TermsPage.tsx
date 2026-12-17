@@ -1,6 +1,6 @@
+import { STORE_DETAILS } from '../../lib/store-details';
 import { useDocumentTitle } from '../../lib/use-document-title';
 import { BusinessName, DetailValue, LegalLayout, useStoreIdentity } from './LegalLayout';
-import { LEGAL_DETAILS } from './legal-details';
 
 export function TermsPage() {
   useDocumentTitle('Terms of sale');
@@ -12,8 +12,8 @@ export function TermsPage() {
         <h2 className="text-base font-semibold text-stone-900">1. Seller details</h2>
         <p>
           These terms apply to orders placed with <BusinessName storeName={storeName} /> (
-          <DetailValue value={LEGAL_DETAILS.businessAddress} />, contact:{' '}
-          <DetailValue value={LEGAL_DETAILS.contact} />
+          <DetailValue value={STORE_DETAILS.businessAddress} />, contact:{' '}
+          <DetailValue value={STORE_DETAILS.contact} />
           ). By placing an order on this site, you agree to these terms.
         </p>
       </section>
@@ -24,7 +24,7 @@ export function TermsPage() {
           Orders placed through this site are guest orders. After you submit checkout, we may call
           your mobile number to confirm item availability and delivery details before dispatch. We
           reserve the right to cancel an order if an item is out of stock or we cannot reach you at{' '}
-          <DetailValue value={LEGAL_DETAILS.confirmationAttemptPolicy} />.
+          <DetailValue value={STORE_DETAILS.confirmationAttemptPolicy} />.
         </p>
       </section>
 
@@ -38,19 +38,19 @@ export function TermsPage() {
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-stone-900">4. Delivery terms</h2>
+        <p>{STORE_DETAILS.deliveryFeeNote}</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
             <strong>Delivery area and fee:</strong>{' '}
-            <DetailValue value={LEGAL_DETAILS.deliveryAreaAndFee} /> (any delivery fee is charged on
-            delivery).
+            <DetailValue value={STORE_DETAILS.deliveryAreaAndFee} />.
           </li>
           <li>
             <strong>Estimated delivery time:</strong>{' '}
-            <DetailValue value={LEGAL_DETAILS.estimatedDeliveryTimeframe} />.
+            <DetailValue value={STORE_DETAILS.estimatedDeliveryTimeframe} />.
           </li>
           <li>
             <strong>Missed deliveries:</strong>{' '}
-            <DetailValue value={LEGAL_DETAILS.missedDeliveryPolicy} />.
+            <DetailValue value={STORE_DETAILS.missedDeliveryPolicy} />.
           </li>
         </ul>
       </section>
@@ -58,14 +58,14 @@ export function TermsPage() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-stone-900">5. Cancellations and returns</h2>
         <p>
-          <strong>Cancellations:</strong> <DetailValue value={LEGAL_DETAILS.cancellationPolicy} />.
+          <strong>Cancellations:</strong> <DetailValue value={STORE_DETAILS.cancellationPolicy} />.
         </p>
         <p>
           <strong>Returns and exchanges:</strong>{' '}
-          <DetailValue value={LEGAL_DETAILS.returnAndExchangePolicy} />.
+          <DetailValue value={STORE_DETAILS.returnAndExchangePolicy} />.
         </p>
         <p>
-          To request a cancellation or return, contact <DetailValue value={LEGAL_DETAILS.contact} />{' '}
+          To request a cancellation or return, contact <DetailValue value={STORE_DETAILS.contact} />{' '}
           with your order number.
         </p>
       </section>
@@ -73,7 +73,7 @@ export function TermsPage() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-stone-900">6. Governing terms</h2>
         <p>
-          These terms are governed by <DetailValue value={LEGAL_DETAILS.governingLaw} />.
+          These terms are governed by <DetailValue value={STORE_DETAILS.governingLaw} />.
         </p>
       </section>
     </LegalLayout>

@@ -2,6 +2,7 @@ import type { FormEvent } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useCartLines, useCatalog } from '../lib/app-context';
 import { itemCount } from '../lib/cart-store';
+import { STORE_DETAILS } from '../lib/store-details';
 import { resolveStoreTitle } from '../lib/use-document-title';
 
 export function Layout() {
@@ -90,8 +91,11 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 py-4 text-sm text-stone-600 print:hidden">
-        <span>Cash on delivery. Delivery fee is charged on delivery.</span>
+        <span>{STORE_DETAILS.deliveryFeeNote}</span>
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+          <Link to="/contact" className="underline">
+            Contact &amp; delivery
+          </Link>
           <Link to="/privacy" className="underline">
             Privacy policy
           </Link>

@@ -12,6 +12,7 @@ The confirmation page `/order/:orderNumber`: order number, ordered items and tot
   confirmation or a manual-select fallback when clipboard access is unavailable.
 - "Print receipt" calls `window.print()`; header, footer (`Layout.tsx`) and action buttons carry
   `print:hidden`, and `src/index.css` sets print-friendly background/text colours.
+- Links to `/contact` for post-order help (`print:hidden`).
 - The cart was already cleared by checkout.
 
 ## Why
