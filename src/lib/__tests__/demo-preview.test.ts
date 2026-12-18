@@ -5,6 +5,7 @@ import {
   DEMO_DHAKA_FEE_MINOR,
   DEMO_OUTSIDE_DHAKA_FEE_MINOR,
   demoDeliveryFeeMinor,
+  demoProductPromo,
   isDemoPreviewEnabled,
   parseDemoPreview,
   sortLoadedProducts,
@@ -195,6 +196,36 @@ describe('sortLoadedProducts', () => {
     it('handles an empty product list cleanly', () => {
       expect(sortLoadedProducts([], 'price_asc')).toEqual([]);
       expect(sortLoadedProducts([], 'price_desc')).toEqual([]);
+    });
+  });
+});
+
+describe('demoProductPromo', () => {
+  describe('happy paths', () => {
+    it('computes deterministic integer discount and compareAt minor units', () => {
+      const first = demoProductPromo('prod-1', 25000);
+      const second = demoProductPromo('prod-1', 25000);
+      expect(first).toEqual(second);
+      expect(first).not.toBeNull();
+      if (first) {
+        expect(Number.isInteger(first.discountMinor)).toBe(true);
+        expect(Number.isInteger(first.compareAtMinor)).toBe(true);
+        expect(first.compareAtMinor).toBe(25000 + first.discountMinor);
+      }
+    });
+  });
+
+  describe('edge cases', () => {
+    it('returns null when integer discount rounds down to 0', () => {
+      expect(demoProductPromo('prod-1', 5)).toBeNull();
+    });
+  });
+
+  describe('error cases', () => {
+    it('returns null for zero, negative, or non-integer prices', () => {
+      expect(demoProductPromo('prod-1', 0)).toBeNull();
+      expect(demoProductPromo('prod-1', -1000)).toBeNull();
+      expect(demoProductPromo('prod-1', 12.5)).toBeNull();
     });
   });
 });

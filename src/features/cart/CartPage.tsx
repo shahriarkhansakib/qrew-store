@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { DemoApiNotice } from '../../components/DemoApiNotice';
 import { DemoCouponBox } from '../../components/DemoCouponBox';
 import { LineStatusNote } from '../../components/LineStatusNote';
+import { ProductImage } from '../../components/ProductImage';
 import { QuantityInput } from '../../components/QuantityInput';
 import { Empty } from '../../components/States';
 import { useApp, useCartLines } from '../../lib/app-context';
@@ -15,7 +16,6 @@ import {
   isDemoPreviewEnabled,
 } from '../../lib/demo-preview';
 import { parseLineErrors } from '../../lib/errors';
-import { safeImageUrl } from '../../lib/product';
 import { formatPrice } from '../../lib/qrew-storefront';
 import { useCartRefresh } from '../../lib/use-cart-refresh';
 import { useDocumentTitle } from '../../lib/use-document-title';
@@ -93,13 +93,10 @@ export function CartPage() {
       </div>
       <ul className="mt-4 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
         {lines.map((line) => {
-          const image = line.imageUrl ? safeImageUrl(line.imageUrl) : null;
           const problem = lineErrors[line.variantId];
           return (
             <li key={line.variantId} className="flex gap-3 p-3">
-              <div className="h-20 w-20 shrink-0 overflow-hidden rounded bg-stone-100">
-                {image && <img src={image} alt="" className="h-full w-full object-cover" />}
-              </div>
+              <ProductImage url={line.imageUrl} alt="" className="h-20 w-20 shrink-0 rounded" />
               <div className="min-w-0 flex-1">
                 <Link
                   to={`/products/${encodeURIComponent(line.productId)}`}

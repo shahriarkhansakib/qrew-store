@@ -94,6 +94,7 @@ describe('CartDrawer', () => {
       const dialog = document.querySelector('dialog') as HTMLDialogElement;
       expect(dialog.open).toBe(true);
       expect(screen.getByText('Estimated total')).toBeTruthy();
+      expect(screen.getByTestId('product-image-placeholder')).toBeTruthy();
 
       fireEvent.click(screen.getByRole('button', { name: 'Increase Quantity of Cotton shirt' }));
       expect(cart.getSnapshot()[0]?.quantity).toBe(3);

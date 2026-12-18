@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useApp, useCartLines } from '../lib/app-context';
 import { itemCount, totalMinor } from '../lib/cart-store';
-import { safeImageUrl } from '../lib/product';
 import { formatPrice } from '../lib/qrew-storefront';
+import { ProductImage } from './ProductImage';
 import { QuantityInput } from './QuantityInput';
 
 interface CartDrawerProps {
@@ -70,46 +70,41 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
             </div>
           ) : (
             <ul className="divide-y divide-stone-200">
-              {lines.map((line) => {
-                const image = line.imageUrl ? safeImageUrl(line.imageUrl) : null;
-                return (
-                  <li key={line.variantId} className="flex gap-3 py-3 first:pt-0">
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded bg-stone-100">
-                      {image && <img src={image} alt="" className="h-full w-full object-cover" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        to={`/products/${encodeURIComponent(line.productId)}`}
-                        onClick={onClose}
-                        className="text-sm font-medium underline wrap-break-word"
+              {lines.map((line) => (
+                <li key={line.variantId} className="flex gap-3 py-3 first:pt-0">
+                  <ProductImage url={line.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded" />
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to={`/products/${encodeURIComponent(line.productId)}`}
+                      onClick={onClose}
+                      className="text-sm font-medium underline wrap-break-word"
+                    >
+                      {line.productName}
+                    </Link>
+                    {line.variantLabel && (
+                      <p className="text-xs text-stone-600">{line.variantLabel}</p>
+                    )}
+                    <p className="mt-0.5 text-xs text-stone-700">
+                      {formatPrice(line.priceMinor * line.quantity, line.currency)}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <QuantityInput
+                        id={`drawer-qty-${line.variantId}`}
+                        label={`Quantity of ${line.productName}`}
+                        value={line.quantity}
+                        onCommit={(quantity) => cart.setQuantity(line.variantId, quantity)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => cart.remove(line.variantId)}
+                        className="btn"
                       >
-                        {line.productName}
-                      </Link>
-                      {line.variantLabel && (
-                        <p className="text-xs text-stone-600">{line.variantLabel}</p>
-                      )}
-                      <p className="mt-0.5 text-xs text-stone-700">
-                        {formatPrice(line.priceMinor * line.quantity, line.currency)}
-                      </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <QuantityInput
-                          id={`drawer-qty-${line.variantId}`}
-                          label={`Quantity of ${line.productName}`}
-                          value={line.quantity}
-                          onCommit={(quantity) => cart.setQuantity(line.variantId, quantity)}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => cart.remove(line.variantId)}
-                          className="btn"
-                        >
-                          Remove
-                        </button>
-                      </div>
+                        Remove
+                      </button>
                     </div>
-                  </li>
-                );
-              })}
+                  </div>
+                </li>
+              ))}
             </ul>
           )}
         </div>

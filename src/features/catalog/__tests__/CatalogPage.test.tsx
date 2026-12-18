@@ -109,7 +109,7 @@ describe('CatalogPage', () => {
       expect(catalogCalls).toHaveLength(1);
     });
 
-    it('quick-adds a single-variant product, shows option count on multi-variant cards, and shows end-of-catalogue count', async () => {
+    it('adds single-variant items via Add To Cart, navigates multi-variant cards to /products/:id, shows Buy now, and renders placeholder for imageless cards', async () => {
       const { cart } = setup('/', (url) => {
         if (url.endsWith('/catalog')) {
           return json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] });
@@ -157,10 +157,16 @@ describe('CatalogPage', () => {
       expect(await screen.findByText('Ceramic Mug')).toBeTruthy();
       expect(screen.getByText('2 options')).toBeTruthy();
       expect(screen.getByText('Showing 2 products · End of catalogue')).toBeTruthy();
+      // Cotton Shirt has no backend image -> renders SVG placeholder; Ceramic Mug renders real img.
+      expect(screen.getByRole('img', { name: 'Mug' })).toBeTruthy();
+      expect(screen.getAllByTestId('product-image-placeholder')).toHaveLength(1);
+      // Sample demo badges and red notice appear without altering cart priceMinor.
+      expect(
+        screen.getByText('Demo preview only — backend API integration required.'),
+      ).toBeTruthy();
+      expect(screen.getAllByText(/Save .* \(Demo\)/).length).toBeGreaterThanOrEqual(1);
 
-      const quickButtons = screen.getAllByRole('button', { name: /quick add/i });
-      expect(quickButtons).toHaveLength(1);
-      fireEvent.click(quickButtons[0] as HTMLElement);
+      fireEvent.click(screen.getByRole('button', { name: 'Add Ceramic Mug to cart' }));
 
       expect(screen.getByText('Added to cart.')).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Cart (1)' })).toBeTruthy();
@@ -176,6 +182,38 @@ describe('CatalogPage', () => {
           imageUrl: 'https://cdn.example.test/mug.jpg',
         },
       ]);
+
+      // Multi-variant card navigates to /products/:id on Add To Cart.
+      fireEvent.click(screen.getByRole('button', { name: 'Add Cotton Shirt to cart' }));
+      expect(screen.getByTestId('location').textContent).toBe('/products/p-shirt');
+    });
+
+    it('adds 1 unit and navigates to /checkout when Buy now is clicked on a single-variant card', async () => {
+      const mugProduct = {
+        id: 'p-mug',
+        name: 'Ceramic Mug',
+        fields: {},
+        optionNames: [],
+        images: [],
+        variants: [
+          { id: 'v-mug', options: {}, priceMinor: 12000, currency: 'BDT', available: true },
+        ],
+      };
+      const { cart } = setup('/', (url) => {
+        if (url.endsWith('/catalog')) {
+          return json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] });
+        }
+        if (url.includes('/catalog/products/')) {
+          return json(mugProduct);
+        }
+        return json({ items: [mugProduct], nextCursor: null });
+      });
+
+      expect(await screen.findByText('Ceramic Mug')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Buy Ceramic Mug now' }));
+      expect(screen.getByTestId('location').textContent).toBe('/checkout');
+      expect(cart.getSnapshot()[0]?.quantity).toBe(1);
+      expect(cart.getSnapshot()[0]?.priceMinor).toBe(12000);
     });
   });
 
@@ -214,12 +252,19 @@ describe('CatalogPage', () => {
 
       expect(await screen.findByText('Sold Out Cap')).toBeTruthy();
       expect(screen.getByText('Sold out')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: /quick add/i })).toBeNull();
+      expect(
+        (screen.getByRole('button', { name: 'Add Sold Out Cap to cart' }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(true);
+      expect(
+        (screen.getByRole('button', { name: 'Buy Sold Out Cap now' }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(true);
       expect(screen.getByText('Showing 1 product')).toBeTruthy();
       expect(screen.queryByText(/End of catalogue/)).toBeNull();
     });
 
-    it('shows feedback when quick-add hits the 20-unit or 50-line cart limit', async () => {
+    it('shows limit feedback on Add To Cart and proceeds to /checkout on Buy now when already at 20 units, while blocking at 50 lines', async () => {
       const mugProduct = {
         id: 'p-mug',
         name: 'Ceramic Mug',
@@ -233,10 +278,15 @@ describe('CatalogPage', () => {
 
       const { cart: maxQtyCart } = setup(
         '/',
-        (url) =>
-          url.endsWith('/catalog')
-            ? json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] })
-            : json({ items: [mugProduct], nextCursor: null }),
+        (url) => {
+          if (url.endsWith('/catalog')) {
+            return json({ storeName: 'Demo Shop', currency: 'BDT', categories: [] });
+          }
+          if (url.includes('/catalog/products/')) {
+            return json(mugProduct);
+          }
+          return json({ items: [mugProduct], nextCursor: null });
+        },
         (store) => {
           store.add(
             {
@@ -254,8 +304,13 @@ describe('CatalogPage', () => {
       );
 
       expect(await screen.findByText('Ceramic Mug')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: /quick add/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add Ceramic Mug to cart' }));
       expect(screen.getByText(`Max ${MAX_QUANTITY} per item.`)).toBeTruthy();
+      expect(maxQtyCart.getSnapshot()[0]?.quantity).toBe(MAX_QUANTITY);
+
+      // Buy now when item is already at 20 units proceeds to /checkout without exceeding 20.
+      fireEvent.click(screen.getByRole('button', { name: 'Buy Ceramic Mug now' }));
+      expect(screen.getByTestId('location').textContent).toBe('/checkout');
       expect(maxQtyCart.getSnapshot()[0]?.quantity).toBe(MAX_QUANTITY);
 
       cleanup();
@@ -281,8 +336,12 @@ describe('CatalogPage', () => {
       );
 
       expect(await screen.findByText('Ceramic Mug')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: /quick add/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add Ceramic Mug to cart' }));
       expect(screen.getByText(`Cart limit of ${MAX_LINES} items reached.`)).toBeTruthy();
+      expect(fullCart.getSnapshot()).toHaveLength(MAX_LINES);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Buy Ceramic Mug now' }));
+      expect(screen.getByTestId('location').textContent).toBe('/');
       expect(fullCart.getSnapshot()).toHaveLength(MAX_LINES);
     });
     it('shows Clear filters inside the empty state when filters return no products', async () => {
@@ -334,16 +393,15 @@ describe('CatalogPage', () => {
 
       setup('/', handler);
       expect(await screen.findByText('Cotton Shirt')).toBeTruthy();
+      // Demo notice for sample badges is already visible; selecting price sort adds the sort note.
       expect(
-        screen.queryByText('Demo preview only — backend API integration required.'),
-      ).toBeNull();
+        screen.getByText('Demo preview only — backend API integration required.'),
+      ).toBeTruthy();
 
       const sortSelect = screen.getByLabelText('Sort by') as HTMLSelectElement;
       fireEvent.change(sortSelect, { target: { value: 'price_asc' } });
 
-      expect(
-        screen.getByText('Demo preview only — backend API integration required.'),
-      ).toBeTruthy();
+      expect(screen.getByText(/Price sorting reorders only currently loaded items/i)).toBeTruthy();
       const ascNames = screen
         .getAllByRole('link')
         .map((el) => el.textContent ?? '')
@@ -363,6 +421,10 @@ describe('CatalogPage', () => {
       setup('/', handler, undefined, false);
       expect(await screen.findByText('Cotton Shirt')).toBeTruthy();
       expect(screen.queryByLabelText('Sort by')).toBeNull();
+      expect(screen.queryByText(/Save .* \(Demo\)/)).toBeNull();
+      expect(
+        screen.queryByText('Demo preview only — backend API integration required.'),
+      ).toBeNull();
     });
   });
 

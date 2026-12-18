@@ -7,7 +7,10 @@ breakdown, "Continue shopping", inline "Clear cart" confirmation, and a link to 
 
 ## How
 - `CartPage.tsx` reads lines with `useCartLines()` and calls the store (`src/lib/cart-store.ts`), which
-  keeps the cart in `localStorage` inside try/catch and drops corrupt or tampered saved data.
+  keeps the cart in `localStorage` inside try/catch and drops corrupt or tampered saved data. Line
+  thumbnails in both `CartPage.tsx` and `CartDrawer.tsx` render via `ProductImage`
+  (`src/components/ProductImage.tsx`) so imageless or broken items show the mountain-and-sun SVG
+  placeholder instead of an empty box.
 - Totals use `totalMinor` (integer minor units) and are shown with `formatPrice` as a 3-row breakdown
   (`Subtotal`, `Delivery fee: Charged on delivery`, and `Total (items)`).
 - When `isDemoPreviewEnabled(config)` (`src/lib/demo-preview.ts`) is true, `CartPage.tsx` renders a
