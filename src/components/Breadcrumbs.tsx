@@ -9,18 +9,15 @@ export interface BreadcrumbItem {
 export function Breadcrumbs({
   items,
   className = 'mb-4',
-  tone = 'light',
 }: {
   items: readonly BreadcrumbItem[];
   className?: string;
-  tone?: 'light' | 'dark';
 }) {
   if (items.length === 0) return null;
-  const isDark = tone === 'dark';
   return (
     <nav
       aria-label="Breadcrumbs"
-      className={`breadcrumb text-sm ${isDark ? 'text-stone-300' : 'text-stone-600'} ${className}`.trim()}
+      className={`breadcrumb text-sm text-stone-600 ${className}`.trim()}
     >
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, index) => {
@@ -32,8 +29,8 @@ export function Breadcrumbs({
                 aria-current={isCurrent ? 'page' : undefined}
                 className={
                   isCurrent
-                    ? `font-medium wrap-break-word ${isDark ? 'text-white' : 'text-stone-900'}`
-                    : `underline wrap-break-word ${isDark ? 'text-stone-300 hover:text-white' : 'hover:text-stone-900'}`
+                    ? 'font-medium text-stone-900 wrap-break-word'
+                    : 'underline hover:text-stone-900 wrap-break-word'
                 }
               >
                 {item.label}

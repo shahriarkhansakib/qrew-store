@@ -8,7 +8,8 @@ interface SecondaryNavBarProps {
   cartCount: number;
 }
 
-const DARK_BAR = 'bg-stone-900 text-sm text-stone-100';
+const DARK_NAV_BAR = 'bg-stone-900 text-sm text-stone-100';
+const LIGHT_BREADCRUMB_BAR = 'border-t border-stone-200 bg-stone-50/90';
 
 const TAB_BASE =
   'shrink-0 border-b-2 px-1 py-2 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
@@ -25,9 +26,9 @@ function decodeSegment(segment: string): string {
 }
 
 /**
- * Route-aware dark Layer 2 navigation bar rendered directly beneath the primary top bar.
- * Shows the horizontal category bar on `/` and swaps to contextual breadcrumbs/sub-navs
- * on product, track, cart, checkout, order, and info pages.
+ * Route-aware Layer 2 navigation bar rendered directly beneath the primary top bar.
+ * Keeps navigation strips (categories on `/` and view tabs on `/track`) in dark `bg-stone-900`
+ * and renders breadcrumb/step trails on a clean light strip below.
  */
 export function SecondaryNavBar({ categories, demoEnabled, cartCount }: SecondaryNavBarProps) {
   const { pathname } = useLocation();
@@ -39,7 +40,7 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
     if (categories.length === 0) return null;
     const activeCategory = searchParams.get('category') ?? '';
     return (
-      <nav aria-label="Categories" className={DARK_BAR}>
+      <nav aria-label="Categories" className={DARK_NAV_BAR}>
         <div className="mx-auto flex w-full max-w-6xl items-center gap-4 overflow-x-auto px-4">
           <Link
             to="/"
@@ -66,22 +67,22 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
     );
   }
 
-  // 2. Product detail (/products/:id): dynamic product breadcrumb trail.
+  // 2. Product detail (/products/:id): light product breadcrumb trail.
   if (pathname.startsWith('/products/')) {
     const items: readonly BreadcrumbItem[] = dynamicBreadcrumbs ?? [
       { label: 'Shop', to: '/' },
       { label: 'Product', to: pathname },
     ];
     return (
-      <div className={DARK_BAR}>
+      <div className={LIGHT_BREADCRUMB_BAR}>
         <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2">
-          <Breadcrumbs items={items} className="mb-0" tone="dark" />
+          <Breadcrumbs items={items} className="mb-0" />
         </div>
       </div>
     );
   }
 
-  // 3. Track order (/track, demo preview only): two-line dark bar (breadcrumb on line 1, tabs on line 2).
+  // 3. Track order (/track, demo preview only): dark sub-nav tabs on top, light breadcrumb below.
   if (pathname === '/track' && demoEnabled) {
     const activeView = searchParams.get('view') === 'recent' ? 'recent' : 'lookup';
     const orderParam = searchParams.get('order');
@@ -91,19 +92,9 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
       : '/track?view=recent';
 
     return (
-      <div className={DARK_BAR}>
-        <div className="mx-auto flex w-full max-w-6xl flex-col px-4">
-          <div className="border-b border-stone-800 py-2">
-            <Breadcrumbs
-              items={[
-                { label: 'Shop', to: '/' },
-                { label: 'Track order', to: '/track' },
-              ]}
-              className="mb-0"
-              tone="dark"
-            />
-          </div>
-          <nav aria-label="Track order views" className="flex items-center gap-5 overflow-x-auto">
+      <>
+        <nav aria-label="Track order views" className={DARK_NAV_BAR}>
+          <div className="mx-auto flex w-full max-w-6xl items-center gap-5 overflow-x-auto px-4">
             <Link
               to={lookupTo}
               aria-current={activeView === 'lookup' ? 'page' : undefined}
@@ -118,16 +109,27 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
             >
               Recent orders
             </Link>
-          </nav>
+          </div>
+        </nav>
+        <div className={LIGHT_BREADCRUMB_BAR}>
+          <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2">
+            <Breadcrumbs
+              items={[
+                { label: 'Shop', to: '/' },
+                { label: 'Track order', to: '/track' },
+              ]}
+              className="mb-0"
+            />
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
-  // 4. Cart (/cart): dark breadcrumb + item count & continue shopping quick action.
+  // 4. Cart (/cart): light breadcrumb + item count & continue shopping quick action.
   if (pathname === '/cart') {
     return (
-      <div className={DARK_BAR}>
+      <div className={LIGHT_BREADCRUMB_BAR}>
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-sm">
           <Breadcrumbs
             items={[
@@ -135,13 +137,12 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
               { label: 'Cart', to: '/cart' },
             ]}
             className="mb-0"
-            tone="dark"
           />
-          <div className="flex items-center gap-3 text-xs text-stone-300">
+          <div className="flex items-center gap-3 text-xs text-stone-600">
             <span>
               {cartCount} {cartCount === 1 ? 'item' : 'items'}
             </span>
-            <Link to="/" className="font-medium text-white underline hover:text-stone-200">
+            <Link to="/" className="font-medium text-stone-900 underline hover:text-stone-700">
               Continue shopping
             </Link>
           </div>
@@ -150,25 +151,25 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
     );
   }
 
-  // 5. Checkout (/checkout): focused dark checkout funnel progress stepper.
+  // 5. Checkout (/checkout): light checkout funnel progress stepper.
   if (pathname === '/checkout') {
     return (
-      <div className={DARK_BAR}>
+      <div className={LIGHT_BREADCRUMB_BAR}>
         <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2">
-          <nav aria-label="Checkout steps" className="breadcrumb text-sm text-stone-300">
+          <nav aria-label="Checkout steps" className="breadcrumb text-sm text-stone-600">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li className="inline-flex items-center gap-1.5">
-                <Link to="/cart" className="text-stone-300 underline hover:text-white">
+                <Link to="/cart" className="underline hover:text-stone-900">
                   Cart
                 </Link>
               </li>
               <li className="inline-flex items-center gap-1.5">
-                <span aria-current="step" className="font-semibold text-white">
+                <span aria-current="step" className="font-semibold text-stone-950">
                   Checkout
                 </span>
               </li>
               <li className="inline-flex items-center gap-1.5">
-                <span className="text-stone-500">Confirmation</span>
+                <span className="text-stone-400">Confirmation</span>
               </li>
             </ol>
           </nav>
@@ -177,13 +178,13 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
     );
   }
 
-  // 6. Order confirmation (/order/:orderNumber): dark order breadcrumb.
+  // 6. Order confirmation (/order/:orderNumber): light order breadcrumb.
   if (pathname.startsWith('/order/')) {
     const rawNumber = pathname.slice('/order/'.length);
     const decoded = decodeSegment(rawNumber);
     const label = decoded ? `Order #${decoded}` : 'Order';
     return (
-      <div className={DARK_BAR}>
+      <div className={LIGHT_BREADCRUMB_BAR}>
         <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2">
           <Breadcrumbs
             items={[
@@ -191,14 +192,13 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
               { label, to: pathname },
             ]}
             className="mb-0"
-            tone="dark"
           />
         </div>
       </div>
     );
   }
 
-  // 7. Info & legal pages (/contact, /privacy, /terms): dark breadcrumb strip.
+  // 7. Info & legal pages (/contact, /privacy, /terms): light breadcrumb strip.
   const staticPages: Record<string, string> = {
     '/contact': 'Contact & delivery',
     '/privacy': 'Privacy policy',
@@ -207,7 +207,7 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
   const staticLabel = staticPages[pathname];
   if (staticLabel) {
     return (
-      <div className={DARK_BAR}>
+      <div className={LIGHT_BREADCRUMB_BAR}>
         <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2">
           <Breadcrumbs
             items={[
@@ -215,7 +215,6 @@ export function SecondaryNavBar({ categories, demoEnabled, cartCount }: Secondar
               { label: staticLabel, to: pathname },
             ]}
             className="mb-0"
-            tone="dark"
           />
         </div>
       </div>
