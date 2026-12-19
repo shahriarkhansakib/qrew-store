@@ -1,26 +1,18 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { DetailValue } from '../../components/TemplateText';
 import { STORE_DETAILS } from '../../lib/store-details';
 
 interface LegalLayoutProps {
   title: string;
-  currentPath: string;
   otherLink: { to: string; label: string };
   children: ReactNode;
 }
 
 /** Shared single-column layout for template legal pages (`/privacy` and `/terms`). */
-export function LegalLayout({ title, currentPath, otherLink, children }: LegalLayoutProps) {
+export function LegalLayout({ title, otherLink, children }: LegalLayoutProps) {
   return (
     <article className="mx-auto max-w-2xl space-y-6 wrap-break-word text-sm leading-relaxed text-stone-700">
-      <Breadcrumbs
-        items={[
-          { label: 'Shop', to: '/' },
-          { label: title, to: currentPath },
-        ]}
-      />
       <header className="space-y-2 border-b border-stone-200 pb-4">
         <h1 className="text-2xl font-bold text-stone-900">{title}</h1>
         <p className="text-xs text-stone-500">

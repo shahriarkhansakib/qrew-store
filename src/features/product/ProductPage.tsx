@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { type BreadcrumbItem, Breadcrumbs } from '../../components/Breadcrumbs';
+import type { BreadcrumbItem } from '../../components/Breadcrumbs';
+import { useSetLayer2Breadcrumbs } from '../../components/Layer2Context';
 import { ProductImage } from '../../components/ProductImage';
 import { QuantityInput } from '../../components/QuantityInput';
 import { Empty, ErrorState, Loading } from '../../components/States';
@@ -72,11 +73,15 @@ function ProductDetail({ product }: { product: Product }) {
     ? (cartLines.find((line) => line.variantId === variant.id)?.quantity ?? 0)
     : 0;
 
-  const crumbs: BreadcrumbItem[] = [{ label: 'Shop', to: '/' }];
-  if (category) {
-    crumbs.push({ label: category, to: `/?category=${encodeURIComponent(category)}` });
-  }
-  crumbs.push({ label: product.name, to: `/products/${encodeURIComponent(product.id)}` });
+  const crumbs = useMemo<BreadcrumbItem[]>(() => {
+    const items: BreadcrumbItem[] = [{ label: 'Shop', to: '/' }];
+    if (category) {
+      items.push({ label: category, to: `/?category=${encodeURIComponent(category)}` });
+    }
+    items.push({ label: product.name, to: `/products/${encodeURIComponent(product.id)}` });
+    return items;
+  }, [category, product.id, product.name]);
+  useSetLayer2Breadcrumbs(crumbs);
 
   function selectOption(name: string, value: string) {
     const nextSelection = { ...selection, [name]: value };
@@ -121,8 +126,6 @@ function ProductDetail({ product }: { product: Product }) {
 
   return (
     <>
-      <Breadcrumbs items={crumbs} />
-
       <article className="grid gap-6 md:grid-cols-2">
         <div>
           <ProductImage

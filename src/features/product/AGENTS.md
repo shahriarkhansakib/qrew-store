@@ -7,8 +7,9 @@ Add to cart with cap feedback, extra public specification fields, and a "Related
 An unknown id shows a "Product not found" state.
 
 ## How
-- `ProductPage.tsx` loads the product via `useAsync`, renders `Breadcrumbs` (`src/components/Breadcrumbs.tsx`)
-  for `Shop / <category> / <product>`, and tracks `selection` and `selectedImageUrl` in `ProductDetail`.
+- `ProductPage.tsx` loads the product via `useAsync`, publishes `Shop / <category> / <product>`
+  breadcrumbs to Layer 2 via `useSetLayer2Breadcrumbs` (`src/components/Layer2Context.tsx`), and
+  tracks `selection` and `selectedImageUrl` in `ProductDetail`.
 - Thumbnail buttons use `safeImages` (`src/lib/product.ts`), and the main image, thumbnails, and
   related product cards render through `ProductImage` (`src/components/ProductImage.tsx`), which
   validates `http(s)` URLs and falls back to a gray mountain-and-sun SVG placeholder when missing or

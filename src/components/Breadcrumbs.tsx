@@ -6,10 +6,19 @@ export interface BreadcrumbItem {
 }
 
 /** Semantic breadcrumb trail (`<nav>` + `<ol>`) with CSS-generated decorative slash dividers. */
-export function Breadcrumbs({ items }: { items: readonly BreadcrumbItem[] }) {
+export function Breadcrumbs({
+  items,
+  className = 'mb-4',
+}: {
+  items: readonly BreadcrumbItem[];
+  className?: string;
+}) {
   if (items.length === 0) return null;
   return (
-    <nav aria-label="Breadcrumbs" className="breadcrumb mb-4 text-sm text-stone-600">
+    <nav
+      aria-label="Breadcrumbs"
+      className={`breadcrumb text-sm text-stone-600 ${className}`.trim()}
+    >
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, index) => {
           const isCurrent = index === items.length - 1;

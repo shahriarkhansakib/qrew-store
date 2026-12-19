@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Layout } from '../../../components/Layout';
 import { createApi } from '../../../lib/api';
 import { AppContext } from '../../../lib/app-context';
 import { createCartStore, MAX_LINES, MAX_QUANTITY } from '../../../lib/cart-store';
@@ -86,9 +87,11 @@ function setup(
     <AppContext value={{ config, api, cart, catalog }}>
       <MemoryRouter initialEntries={[`/products/${productId}`]}>
         <Routes>
-          <Route path="/products/:id" element={<ProductPage />} />
-          <Route path="/cart" element={<p>Cart page</p>} />
-          <Route path="/" element={<p>Shop home</p>} />
+          <Route element={<Layout />}>
+            <Route path="/products/:id" element={<ProductPage />} />
+            <Route path="/cart" element={<p>Cart page</p>} />
+            <Route path="/" element={<p>Shop home</p>} />
+          </Route>
         </Routes>
       </MemoryRouter>
     </AppContext>,

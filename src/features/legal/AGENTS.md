@@ -5,8 +5,9 @@ Template `/privacy` and `/terms` pages for client stores: plain-language privacy
 
 ## How
 - Shared template placeholders (`STORE_DETAILS`) live in `src/lib/store-details.ts` so `/privacy`, `/terms`, `/contact`, and the footer read from one source without features importing each other's internals.
-- `LegalLayout.tsx` provides the shared single-column layout (`LegalLayout`) with `Breadcrumbs`
-  (`Shop / <title>`) inside the centered container and bottom navigation links. `PrivacyPage.tsx` and
+- `LegalLayout.tsx` provides the shared single-column layout (`LegalLayout`) and bottom navigation
+  links (breadcrumbs for `/privacy` and `/terms` are rendered by Layer 2 in
+  `src/components/SecondaryNavBar.tsx`). `PrivacyPage.tsx` and
   `TermsPage.tsx` import store-identity helpers directly from `src/components/TemplateText.tsx`
   (`useStoreIdentity`, `Placeholder`, `DetailValue`, `BusinessName`), reading `storeName` and
   `currency` from the shared `useCatalog()` cache (`src/lib/catalog-store.ts`) without issuing a

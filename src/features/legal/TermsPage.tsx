@@ -8,11 +8,7 @@ export function TermsPage() {
   const { storeName, currency } = useStoreIdentity();
 
   return (
-    <LegalLayout
-      title="Terms of sale"
-      currentPath="/terms"
-      otherLink={{ to: '/privacy', label: 'Privacy policy' }}
-    >
+    <LegalLayout title="Terms of sale" otherLink={{ to: '/privacy', label: 'Privacy policy' }}>
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-stone-900">1. Seller details</h2>
         <p>
