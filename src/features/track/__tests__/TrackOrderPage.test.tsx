@@ -54,9 +54,7 @@ describe('TrackOrderPage', () => {
       expect(within(breadcrumbs).getByRole('link', { name: 'Shop' }).getAttribute('href')).toBe(
         '/',
       );
-      expect(screen.getByRole('link', { name: 'Continue shopping' }).getAttribute('href')).toBe(
-        '/',
-      );
+      expect(screen.queryByRole('link', { name: 'Continue shopping' })).toBeNull();
       expect(
         screen.getByText('Demo preview only — backend API integration required.'),
       ).toBeTruthy();
@@ -73,6 +71,9 @@ describe('TrackOrderPage', () => {
       expect(screen.getByText('Confirmed')).toBeTruthy();
       expect(screen.getByText('Shipped')).toBeTruthy();
       expect(screen.getByText('Delivered')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Continue shopping' }).getAttribute('href')).toBe(
+        '/',
+      );
       expect(fetchMock.mock.calls.length).toBe(callCountBefore);
     });
 

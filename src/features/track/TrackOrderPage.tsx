@@ -228,14 +228,14 @@ function TrackOrderView() {
             </Link>
             .
           </p>
+
+          <div className="mt-4">
+            <Link to="/" className="btn">
+              Continue shopping
+            </Link>
+          </div>
         </div>
       )}
-
-      <div className="mt-6">
-        <Link to="/" className="btn">
-          Continue shopping
-        </Link>
-      </div>
     </section>
   );
 }
