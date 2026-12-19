@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { type BreadcrumbItem, Breadcrumbs } from '../../components/Breadcrumbs';
+import { ProductImage } from '../../components/ProductImage';
 import { QuantityInput } from '../../components/QuantityInput';
 import { Empty, ErrorState, Loading } from '../../components/States';
 import { useApp, useCartLines } from '../../lib/app-context';
@@ -62,7 +63,6 @@ function ProductDetail({ product }: { product: Product }) {
     ? (thumbnails.find((img) => img.url === selectedImageUrl) ?? null)
     : null;
   const activeImage = pickedImage ?? defaultImage;
-  const mainImageUrl = activeImage ? safeImageUrl(activeImage.url) : null;
 
   const category = textField(product, 'category');
   const description = textField(product, 'description');
@@ -125,15 +125,12 @@ function ProductDetail({ product }: { product: Product }) {
 
       <article className="grid gap-6 md:grid-cols-2">
         <div>
-          <div className="aspect-square overflow-hidden rounded-lg bg-stone-100">
-            {mainImageUrl && (
-              <img
-                src={mainImageUrl}
-                alt={activeImage?.alt ?? product.name}
-                className="h-full w-full object-cover"
-              />
-            )}
-          </div>
+          <ProductImage
+            url={activeImage?.url}
+            alt={activeImage?.alt ?? product.name}
+            loading="eager"
+            className="aspect-square w-full rounded-lg"
+          />
           {thumbnails.length > 1 && (
             <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
               {thumbnails.map((thumb, index) => {
@@ -149,7 +146,7 @@ function ProductDetail({ product }: { product: Product }) {
                         isActive ? 'border-stone-900' : 'border-transparent hover:border-stone-400'
                       }`}
                     >
-                      <img src={thumb.url} alt="" className="h-full w-full object-cover" />
+                      <ProductImage url={thumb.url} alt="" className="h-full w-full" />
                     </button>
                   </li>
                 );
@@ -286,16 +283,11 @@ function RelatedProducts({ productId, category }: { productId: string; category:
               className="overflow-hidden rounded-lg border border-stone-200 bg-white hover:shadow-md"
             >
               <Link to={`/products/${encodeURIComponent(item.id)}`} className="block">
-                <div className="aspect-square bg-stone-100">
-                  {image && (
-                    <img
-                      src={image.url}
-                      alt={image.alt ?? item.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
+                <ProductImage
+                  url={image?.url}
+                  alt={image?.alt ?? item.name}
+                  className="aspect-square w-full"
+                />
                 <div className="p-3">
                   <h3 className="line-clamp-2 text-sm font-medium">{item.name}</h3>
                   {price && (

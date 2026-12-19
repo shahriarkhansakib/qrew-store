@@ -199,6 +199,7 @@ describe('ProductPage', () => {
 
       expect(await screen.findByRole('heading', { name: 'Simple Mug' })).toBeTruthy();
       expect(document.querySelector('article img')).toBeNull();
+      expect(screen.getByTestId('product-image-placeholder')).toBeTruthy();
       expect(screen.queryByRole('heading', { name: 'Related products' })).toBeNull();
       expect(
         fetchMock.mock.calls.filter(([url]) => String(url).includes('/catalog/products?')),

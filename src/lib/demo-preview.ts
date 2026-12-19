@@ -7,6 +7,13 @@ export const DEMO_OUTSIDE_DHAKA_FEE_MINOR = 12000;
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc';
 export type OnlinePaymentMethod = 'bkash' | 'nagad' | 'card';
+export type HeaderPreviewKind = 'signin' | 'wishlist';
+
+export interface DemoProductPromo {
+  discountMinor: number;
+  compareAtMinor: number;
+  bestSeller: boolean;
+}
 
 export type DemoCouponResult =
   { ok: true; code: string; discountMinor: number } | { ok: false; message: string };
@@ -84,4 +91,25 @@ export function sortLoadedProducts(items: readonly Product[], sort: ProductSort)
       return a.index - b.index;
     })
     .map((entry) => entry.item);
+}
+
+/**
+ * Deterministic sample promotional badge data for demo-preview product cards.
+ * Uses integer minor-unit math only and never alters real cart or checkout prices.
+ */
+export function demoProductPromo(productId: string, priceMinor: number): DemoProductPromo | null {
+  if (!Number.isInteger(priceMinor) || priceMinor <= 0) return null;
+  let hash = 0;
+  for (let i = 0; i < productId.length; i++) {
+    hash = (hash * 31 + productId.charCodeAt(i)) | 0;
+  }
+  const bucket = Math.abs(hash) % 3;
+  const percent = bucket === 2 ? 5 : 10;
+  const discountMinor = Math.floor((priceMinor * percent) / 100);
+  if (discountMinor <= 0) return null;
+  return {
+    discountMinor,
+    compareAtMinor: priceMinor + discountMinor,
+    bestSeller: bucket !== 1,
+  };
 }

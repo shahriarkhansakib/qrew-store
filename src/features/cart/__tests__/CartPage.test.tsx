@@ -105,10 +105,11 @@ describe('CartPage re-check', () => {
       expect(cart.getSnapshot().find((l) => l.variantId === 'v1')?.priceMinor).toBe(25000);
     });
 
-    it('shows no notes when everything is unchanged', async () => {
+    it('shows no notes when everything is unchanged and renders the SVG placeholder for imageless items', async () => {
       setup({ p1: product('p1', [variant('v1')]), p2: product('p2', [variant('v2')]) });
       await waitFor(() => expect(screen.queryByText(/Checking prices/)).toBeNull());
       expect(screen.queryByText(/Price changed|No longer sold|Sold out/)).toBeNull();
+      expect(screen.getAllByTestId('product-image-placeholder')).toHaveLength(2);
     });
   });
 

@@ -9,8 +9,10 @@ An unknown id shows a "Product not found" state.
 ## How
 - `ProductPage.tsx` loads the product via `useAsync`, renders `Breadcrumbs` (`src/components/Breadcrumbs.tsx`)
   for `Shop / <category> / <product>`, and tracks `selection` and `selectedImageUrl` in `ProductDetail`.
-- Thumbnail buttons use `safeImages` (`src/lib/product.ts`) and re-validate the main image with
-  `safeImageUrl`; switching to a variant with its own `variantId` image resets `selectedImageUrl`
+- Thumbnail buttons use `safeImages` (`src/lib/product.ts`), and the main image, thumbnails, and
+  related product cards render through `ProductImage` (`src/components/ProductImage.tsx`), which
+  validates `http(s)` URLs and falls back to a gray mountain-and-sun SVG placeholder when missing or
+  broken (`onError`). Switching to a variant with its own `variantId` image resets `selectedImageUrl`
   so that variant's image takes over.
 - Option buttons use `isOptionAvailable` (`src/lib/product.ts`): unavailable combinations remain
   clickable (so shoppers can switch options freely) with `aria-disabled="true"` and a `(sold out)`

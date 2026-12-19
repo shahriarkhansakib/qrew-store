@@ -8,7 +8,7 @@ mobile lookup form that renders a fictional 4-step status timeline (`Pending →
 ## How
 - `TrackOrderPage.tsx` checks `isDemoPreviewEnabled(config)` (`src/lib/demo-preview.ts`); when
   `VITE_DEMO_PREVIEW=false`, `/track` renders `NotFoundPage` (`src/components/NotFoundPage.tsx`) so
-  the demo route cleanly disappears alongside its footer and order-confirmation links.
+  the demo route cleanly disappears alongside its header, footer, and order-confirmation links.
 - Prefills the order-number field from `?order=` when navigated from `/order/:orderNumber`.
 - Validates a numeric order number (`/^\d+$/`, ignoring an optional leading `#`) and, when filled
   in, a Bangladesh mobile number via `normalizePhone` (`src/lib/phone.ts`).

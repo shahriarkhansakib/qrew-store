@@ -100,8 +100,9 @@ describe('TrackOrderPage', () => {
       expect(screen.getByText('Sample status for order #3005')).toBeTruthy();
     });
 
-    it('hides footer/order links and renders 404 on /track when demoPreview is false', () => {
+    it('hides header, footer, and order links and renders 404 on /track when demoPreview is false', () => {
       setup('/order/1001', false);
+      expect(screen.queryByRole('link', { name: 'Track Order' })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Track order' })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Track order (Demo)' })).toBeNull();
 

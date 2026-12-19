@@ -39,7 +39,10 @@ belongs in this repository.
 By default (`VITE_DEMO_PREVIEW` unset or `true`), the storefront renders clearly labeled demo preview
 surfaces for walkthrough features that require Qrew backend API endpoints before production use:
 
-- **Price sorting** on `/` (in-memory sort over currently loaded items)
+- **Header Sign In & Wishlist previews** in the top bar (read-only `<dialog>` modals explaining
+  required customer account/wishlist APIs; zero credential inputs)
+- **Price sorting & promotional card badges** on `/` (in-memory sort over currently loaded items and
+  sample discount / compare-at / `"Best Selling"` badges that never alter cart or checkout prices)
 - **Coupon (`DEMO10`) and delivery fee estimates** on `/cart` and `/checkout` (separate from the real
   items total)
 - **Online payment previews (`bKash`, `Nagad`, `Card`)** on `/checkout` (read-only `<dialog>` modal;
@@ -47,8 +50,8 @@ surfaces for walkthrough features that require Qrew backend API endpoints before
 - **Order tracking preview** on `/track` (fictional 4-step status timeline)
 
 Every demo surface shows a red `Demo preview only — backend API integration required.` notice and
-never modifies `POST /checkout` payloads. Set `VITE_DEMO_PREVIEW=false` to hide all five surfaces and
-turn `/track` into a 404.
+never modifies `POST /checkout` payloads. Set `VITE_DEMO_PREVIEW=false` to hide every demo surface
+and turn `/track` into a 404.
 
 ## Deploy (Cloudflare Pages)
 
