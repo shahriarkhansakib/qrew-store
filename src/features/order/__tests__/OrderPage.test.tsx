@@ -8,13 +8,8 @@ import { createCartStore } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { type OrderReceipt, saveReceipt } from '../../../lib/receipt-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
+import { jsonResponse, testConfig as config } from '../../../lib/__tests__/test-helpers';
 import { OrderPage } from '../OrderPage';
-
-const config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
 
 const sampleReceipt: OrderReceipt = {
   orderNumber: 1001,
@@ -35,12 +30,7 @@ function renderOrder(path: string, state: unknown = null) {
   vi.stubGlobal(
     'fetch',
     vi.fn(() =>
-      Promise.resolve(
-        new Response(JSON.stringify({ storeName: 'Demo Shop', currency: 'BDT', categories: [] }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      ),
+      Promise.resolve(jsonResponse({ storeName: 'Demo Shop', currency: 'BDT', categories: [] })),
     ),
   );
   const api = createApi(config);

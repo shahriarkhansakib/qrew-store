@@ -7,13 +7,8 @@ import { AppContext } from '../../../lib/app-context';
 import { createCartStore, MAX_QUANTITY } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
+import { jsonResponse as json, testConfig as config } from '../../../lib/__tests__/test-helpers';
 import { CartPage } from '../CartPage';
-
-const config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
 
 const line = (variantId: string, productId: string) => ({
   variantId,
@@ -25,8 +20,6 @@ const line = (variantId: string, productId: string) => ({
   imageUrl: null,
 });
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const product = (id: string, variants: unknown[]) =>
   json({ id, name: id, fields: {}, optionNames: [], images: [], variants });
 const variant = (id: string, over: Record<string, unknown> = {}) => ({

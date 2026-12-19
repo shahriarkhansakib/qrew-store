@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useApp, useCartLines } from '../lib/app-context';
 import { itemCount, totalMinor } from '../lib/cart-store';
 import { formatPrice } from '../lib/qrew-storefront';
+import { ModalDialog } from './ModalDialog';
 import { ProductImage } from './ProductImage';
 import { QuantityInput } from './QuantityInput';
 
@@ -19,35 +19,15 @@ interface CartDrawerProps {
 export function CartDrawer({ open, onClose }: CartDrawerProps) {
   const { cart } = useApp();
   const lines = useCartLines();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open) {
-      if (!dialog.open) {
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-        else dialog.setAttribute('open', '');
-      }
-    } else if (dialog.open) {
-      if (typeof dialog.close === 'function') dialog.close();
-      else dialog.removeAttribute('open');
-    }
-  }, [open]);
 
   const count = itemCount(lines);
   const currency = lines[0]?.currency ?? 'BDT';
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: native modal <dialog> handles Escape via showModal()
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="cart-drawer-title"
+    <ModalDialog
+      open={open}
       onClose={onClose}
-      onClick={(event) => {
-        // Clicking the ::backdrop targets the <dialog> element itself.
-        if (event.target === dialogRef.current) onClose();
-      }}
+      labelledBy="cart-drawer-title"
       className="fixed inset-y-0 right-0 m-0 ml-auto h-dvh max-h-dvh w-full max-w-sm bg-white p-0 text-stone-900 shadow-xl backdrop:bg-stone-900/45"
     >
       <div className="flex h-full flex-col">
@@ -129,6 +109,6 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
           </div>
         )}
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

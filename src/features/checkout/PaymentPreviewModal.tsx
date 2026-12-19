@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
 import { DemoApiNotice } from '../../components/DemoApiNotice';
+import { ModalDialog } from '../../components/ModalDialog';
 import type { OnlinePaymentMethod } from '../../lib/demo-preview';
 
 const METHOD_DETAILS: Record<OnlinePaymentMethod, { label: string; providerNote: string }> = {
@@ -28,33 +28,13 @@ interface PaymentPreviewModalProps {
  * gateway endpoints exist. Collects zero payment credentials and never submits an order.
  */
 export function PaymentPreviewModal({ method, onClose }: PaymentPreviewModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (method) {
-      if (!dialog.open) {
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-        else dialog.setAttribute('open', '');
-      }
-    } else if (dialog.open) {
-      if (typeof dialog.close === 'function') dialog.close();
-      else dialog.removeAttribute('open');
-    }
-  }, [method]);
-
   const info = method ? METHOD_DETAILS[method] : null;
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: native modal <dialog> handles Escape via showModal()
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="payment-preview-title"
+    <ModalDialog
+      open={method !== null}
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) onClose();
-      }}
+      labelledBy="payment-preview-title"
       className="m-auto w-full max-w-md rounded-lg bg-white p-0 text-stone-900 shadow-xl backdrop:bg-stone-900/45"
     >
       {info && (
@@ -95,6 +75,6 @@ export function PaymentPreviewModal({ method, onClose }: PaymentPreviewModalProp
           </div>
         </div>
       )}
-    </dialog>
+    </ModalDialog>
   );
 }

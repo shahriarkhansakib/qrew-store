@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Layout } from '../../../components/Layout';
@@ -9,18 +9,10 @@ import { createCartStore } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { STORE_DETAILS } from '../../../lib/store-details';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
+import { jsonResponse as json, testConfig as config } from '../../../lib/__tests__/test-helpers';
 import { PrivacyPage } from '../../legal/PrivacyPage';
 import { TermsPage } from '../../legal/TermsPage';
 import { ContactPage } from '../ContactPage';
-
-const config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 function setup(initialPath: string, catalogResponse: Response | Error | Promise<Response>) {
   const fetchMock = vi.fn(() => {
@@ -60,6 +52,10 @@ describe('ContactPage (/contact)', () => {
       setup('/contact', json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
 
       expect(await screen.findByRole('heading', { name: 'Contact & delivery' })).toBeTruthy();
+      const breadcrumbs = screen.getByRole('navigation', { name: 'Breadcrumbs' });
+      expect(within(breadcrumbs).getByRole('link', { name: 'Shop' }).getAttribute('href')).toBe(
+        '/',
+      );
       expect((await screen.findAllByText('Example Demo Shop')).length).toBeGreaterThan(0);
       expect(screen.getAllByText(STORE_DETAILS.deliveryFeeNote).length).toBe(2);
       expect(screen.getByText(STORE_DETAILS.businessAddress)).toBeTruthy();

@@ -1,13 +1,18 @@
+import { BusinessName, DetailValue, useStoreIdentity } from '../../components/TemplateText';
 import { STORE_DETAILS } from '../../lib/store-details';
 import { useDocumentTitle } from '../../lib/use-document-title';
-import { BusinessName, DetailValue, LegalLayout, useStoreIdentity } from './LegalLayout';
+import { LegalLayout } from './LegalLayout';
 
 export function TermsPage() {
   useDocumentTitle('Terms of sale');
   const { storeName, currency } = useStoreIdentity();
 
   return (
-    <LegalLayout title="Terms of sale" otherLink={{ to: '/privacy', label: 'Privacy policy' }}>
+    <LegalLayout
+      title="Terms of sale"
+      currentPath="/terms"
+      otherLink={{ to: '/privacy', label: 'Privacy policy' }}
+    >
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-stone-900">1. Seller details</h2>
         <p>

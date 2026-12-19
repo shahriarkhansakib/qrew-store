@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../../App';
 import { createApi } from '../../../lib/api';
@@ -9,20 +9,11 @@ import type { Config } from '../../../lib/config';
 import { createCartStore } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
-
-const baseConfig: Config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
-}
+import {
+  jsonResponse as json,
+  LocationProbe,
+  testConfig as baseConfig,
+} from '../../../lib/__tests__/test-helpers';
 
 function setup(initialPath: string, demoPreview = true) {
   const fetchMock = vi.fn((url: string) => {
@@ -59,6 +50,11 @@ describe('TrackOrderPage', () => {
       const { fetchMock } = setup('/track');
 
       expect(screen.getByRole('heading', { name: 'Track order' })).toBeTruthy();
+      const breadcrumbs = screen.getByRole('navigation', { name: 'Breadcrumbs' });
+      expect(within(breadcrumbs).getByRole('link', { name: 'Shop' }).getAttribute('href')).toBe(
+        '/',
+      );
+      expect(screen.queryByRole('link', { name: 'Continue shopping' })).toBeNull();
       expect(
         screen.getByText('Demo preview only — backend API integration required.'),
       ).toBeTruthy();
@@ -75,6 +71,9 @@ describe('TrackOrderPage', () => {
       expect(screen.getByText('Confirmed')).toBeTruthy();
       expect(screen.getByText('Shipped')).toBeTruthy();
       expect(screen.getByText('Delivered')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Continue shopping' }).getAttribute('href')).toBe(
+        '/',
+      );
       expect(fetchMock.mock.calls.length).toBe(callCountBefore);
     });
 

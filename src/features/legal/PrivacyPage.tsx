@@ -1,13 +1,18 @@
+import { BusinessName, DetailValue, useStoreIdentity } from '../../components/TemplateText';
 import { STORE_DETAILS } from '../../lib/store-details';
 import { useDocumentTitle } from '../../lib/use-document-title';
-import { BusinessName, DetailValue, LegalLayout, useStoreIdentity } from './LegalLayout';
+import { LegalLayout } from './LegalLayout';
 
 export function PrivacyPage() {
   useDocumentTitle('Privacy policy');
   const { storeName } = useStoreIdentity();
 
   return (
-    <LegalLayout title="Privacy policy" otherLink={{ to: '/terms', label: 'Terms of sale' }}>
+    <LegalLayout
+      title="Privacy policy"
+      currentPath="/privacy"
+      otherLink={{ to: '/terms', label: 'Terms of sale' }}
+    >
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-stone-900">1. Who we are</h2>
         <p>

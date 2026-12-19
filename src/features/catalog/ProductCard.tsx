@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { CartIcon } from '../../components/CartIcon';
 import { ProductImage } from '../../components/ProductImage';
 import { useApp, useCartLines } from '../../lib/app-context';
 import { canAddLine, MAX_LINES, MAX_QUANTITY } from '../../lib/cart-store';
@@ -157,20 +158,7 @@ export function ProductCard({ product }: { product: Product }) {
               aria-label={`Add ${product.name} to cart`}
               className="btn flex-1 gap-1.5 px-3"
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4 shrink-0"
-              >
-                <circle cx="9" cy="20" r="1.5" />
-                <circle cx="17" cy="20" r="1.5" />
-                <path d="M3 4h2.2l2.2 10.5a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 7H6.2" />
-              </svg>
+              <CartIcon className="h-4 w-4 shrink-0" />
               <span>Add To Cart</span>
             </button>
             <button

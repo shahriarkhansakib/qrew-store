@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { createApi } from '../../lib/api';
@@ -8,20 +8,7 @@ import { AppContext } from '../../lib/app-context';
 import { createCartStore } from '../../lib/cart-store';
 import { createCatalogStore } from '../../lib/catalog-store';
 import { MemoryStorage } from '../../lib/__tests__/memory-storage';
-
-const baseConfig = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
-}
+import { jsonResponse, LocationProbe, testConfig } from '../../lib/__tests__/test-helpers';
 
 function setup(
   initialPath: string,
@@ -37,7 +24,7 @@ function setup(
     }
     if (url.includes('/catalog/products/')) {
       return Promise.resolve(
-        json({
+        jsonResponse({
           id: 'p1',
           name: 'Cotton Shirt',
           fields: {},
@@ -49,10 +36,10 @@ function setup(
         }),
       );
     }
-    return Promise.resolve(json(productsBody));
+    return Promise.resolve(jsonResponse(productsBody));
   });
   vi.stubGlobal('fetch', fetchMock);
-  const config = { ...baseConfig, demoPreview };
+  const config = { ...testConfig, demoPreview };
   const api = createApi(config);
   const cart = createCartStore(new MemoryStorage());
   const catalog = createCatalogStore(api);
@@ -78,7 +65,11 @@ describe('Layout and navigation', () => {
     it('shows unified top bar and dark category strip on /, with Sign In and Wishlist demo dialogs', async () => {
       setup(
         '/',
-        json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops', 'Caps'] }),
+        jsonResponse({
+          storeName: 'Example Demo Shop',
+          currency: 'BDT',
+          categories: ['Tops', 'Caps'],
+        }),
       );
 
       expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
@@ -104,30 +95,44 @@ describe('Layout and navigation', () => {
       expect(
         screen.getAllByText('Demo preview only — backend API integration required.').length,
       ).toBeGreaterThanOrEqual(1);
-      const dialogs = document.querySelectorAll('dialog');
-      const previewDialog = dialogs[dialogs.length - 1] as HTMLDialogElement;
+      const previewDialog = document.querySelector(
+        'dialog[aria-labelledby="header-preview-title"]',
+      ) as HTMLDialogElement;
       expect(previewDialog.querySelectorAll('input')).toHaveLength(0);
       fireEvent.click(screen.getByRole('button', { name: 'Continue as guest' }));
       expect(previewDialog.open).toBe(false);
 
-      // Wishlist demo modal opens and closes on backdrop click / Escape.
+      // Wishlist demo modal opens, Continue shopping closes it and navigates to /.
       fireEvent.click(screen.getByRole('button', { name: 'Wishlist' }));
       expect(screen.getByText('Saved wishlist preview')).toBeTruthy();
+      fireEvent.click(within(previewDialog).getByRole('link', { name: 'Continue shopping' }));
+      expect(previewDialog.open).toBe(false);
+      expect(screen.getByTestId('location').textContent).toBe('/');
+
+      // Also closes cleanly on backdrop click and Escape close event.
+      fireEvent.click(screen.getByRole('button', { name: 'Wishlist' }));
+      expect(previewDialog.open).toBe(true);
       fireEvent.click(previewDialog);
+      expect(previewDialog.open).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Wishlist' }));
+      expect(previewDialog.open).toBe(true);
+      fireEvent(previewDialog, new Event('close'));
       expect(previewDialog.open).toBe(false);
     });
 
-    it('shows the dark category bar on /products/:id and omits it on /cart while keeping top search', async () => {
-      setup(
-        '/products/p1',
-        json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
-      );
-      expect(await screen.findByRole('navigation', { name: 'Categories' })).toBeTruthy();
+    it('shows the dark category bar on browsing and info pages and hides it on /cart', async () => {
+      for (const route of ['/products/p1', '/track', '/contact', '/privacy', '/terms']) {
+        setup(
+          route,
+          jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
+        );
+        expect(await screen.findByRole('navigation', { name: 'Categories' })).toBeTruthy();
+        cleanup();
+      }
 
-      cleanup();
       setup(
         '/cart',
-        json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
+        jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
       );
 
       expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
@@ -144,7 +149,11 @@ describe('Layout and navigation', () => {
     it('renders the 404 page with Back to shop and category links without duplicating the header category bar', async () => {
       setup(
         '/does-not-exist',
-        json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops', 'Caps'] }),
+        jsonResponse({
+          storeName: 'Example Demo Shop',
+          currency: 'BDT',
+          categories: ['Tops', 'Caps'],
+        }),
       );
 
       expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
@@ -158,18 +167,11 @@ describe('Layout and navigation', () => {
   });
 
   describe('edge cases', () => {
-    it('omits the dark category bar on non-browsing routes and hides demo header icons when demoPreview is false', async () => {
-      for (const route of [
-        '/checkout',
-        '/order/1001',
-        '/track',
-        '/contact',
-        '/privacy',
-        '/terms',
-      ]) {
+    it('omits the dark category bar on checkout funnel routes and on /track when demoPreview is false', async () => {
+      for (const route of ['/checkout', '/order/1001']) {
         setup(
           route,
-          json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
+          jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
         );
         expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
         expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
@@ -177,8 +179,18 @@ describe('Layout and navigation', () => {
       }
 
       setup(
+        '/track',
+        jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
+        { items: [], nextCursor: null },
+        false,
+      );
+      expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
+      expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
+      cleanup();
+
+      setup(
         '/',
-        json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
+        jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
         { items: [], nextCursor: null },
         false,
       );
@@ -208,7 +220,7 @@ describe('Layout and navigation', () => {
       fireEvent.submit(input.closest('form') as HTMLFormElement);
       expect(screen.getByTestId('location').textContent).toBe('/?category=Tops&q=linen');
 
-      resolveCatalog(json({ storeName: '   ', currency: 'BDT', categories: [] }));
+      resolveCatalog(jsonResponse({ storeName: '   ', currency: 'BDT', categories: [] }));
       await waitFor(() => expect(screen.getByRole('link', { name: 'Shop' })).toBeTruthy());
       expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
     });
@@ -216,7 +228,7 @@ describe('Layout and navigation', () => {
     it('encodes and renders Bangla store names, categories, and search queries safely', async () => {
       setup(
         '/does-not-exist',
-        json({ storeName: 'বাংলা দোকান', currency: 'BDT', categories: ['শাড়ি'] }),
+        jsonResponse({ storeName: 'বাংলা দোকান', currency: 'BDT', categories: ['শাড়ি'] }),
       );
 
       expect(await screen.findByRole('link', { name: 'বাংলা দোকান' })).toBeTruthy();
@@ -232,7 +244,7 @@ describe('Layout and navigation', () => {
     it('renders header navigation and 404 recovery safely when GET /catalog fails', async () => {
       setup(
         '/does-not-exist',
-        json({ error: { code: 'RATE_LIMITED', message: 'slow down' } }, 429),
+        jsonResponse({ error: { code: 'RATE_LIMITED', message: 'slow down' } }, 429),
       );
 
       expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
