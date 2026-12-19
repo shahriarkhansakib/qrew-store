@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { createApi } from '../../lib/api';
@@ -8,15 +8,11 @@ import { AppContext } from '../../lib/app-context';
 import { createCartStore } from '../../lib/cart-store';
 import { createCatalogStore } from '../../lib/catalog-store';
 import { MemoryStorage } from '../../lib/__tests__/memory-storage';
-
-const config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+import {
+  jsonResponse as json,
+  LocationProbe,
+  testConfig as config,
+} from '../../lib/__tests__/test-helpers';
 
 const shirt = {
   variantId: 'v1',
@@ -27,11 +23,6 @@ const shirt = {
   currency: 'BDT',
   imageUrl: null,
 };
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
-}
 
 function setup(initialPath: string, { withItem = true, failWrites = false } = {}) {
   vi.stubGlobal(

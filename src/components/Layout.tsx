@@ -6,6 +6,7 @@ import { type HeaderPreviewKind, isDemoPreviewEnabled } from '../lib/demo-previe
 import { STORE_DETAILS } from '../lib/store-details';
 import { resolveStoreTitle } from '../lib/use-document-title';
 import { CartDrawer } from './CartDrawer';
+import { CartIcon } from './CartIcon';
 import { HeaderPreviewModal } from './HeaderPreviewModal';
 
 const ACTION_BTN =
@@ -35,8 +36,14 @@ export function Layout() {
   const categories = catalog.state.status === 'ready' ? catalog.state.data.categories : [];
   const currentQ = pathname === '/' ? (searchParams.get('q') ?? '') : '';
   const activeCategory = pathname === '/' ? (searchParams.get('category') ?? '') : '';
-  const showCategoryBar =
-    (pathname === '/' || pathname.startsWith('/products/')) && categories.length > 0;
+  const isCategoryRoute =
+    pathname === '/' ||
+    pathname.startsWith('/products/') ||
+    (pathname === '/track' && demoEnabled) ||
+    pathname === '/contact' ||
+    pathname === '/privacy' ||
+    pathname === '/terms';
+  const showCategoryBar = isCategoryRoute && categories.length > 0;
 
   function onCartClick(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -192,20 +199,7 @@ export function Layout() {
               className={ACTION_BTN}
             >
               <span className="relative inline-flex">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-5 w-5"
-                >
-                  <circle cx="9" cy="20" r="1.5" />
-                  <circle cx="17" cy="20" r="1.5" />
-                  <path d="M3 4h2.2l2.2 10.5a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 7H6.2" />
-                </svg>
+                <CartIcon className="h-5 w-5" />
                 <span
                   aria-hidden="true"
                   className="absolute -right-2 -top-1.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-stone-900 px-1 text-[10px] font-bold leading-none text-white"
@@ -236,7 +230,7 @@ export function Layout() {
           </div>
         </div>
 
-        {/* Dark category navigation strip appears only on product-browsing routes. */}
+        {/* Dark category navigation strip appears on browsing and info pages (hidden in checkout funnel and 404). */}
         {showCategoryBar && (
           <nav aria-label="Categories" className="bg-stone-900 text-sm text-stone-100">
             <div className="mx-auto flex w-full max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2">

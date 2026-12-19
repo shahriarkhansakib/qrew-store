@@ -6,7 +6,7 @@ import { useApp, useCatalog } from '../../lib/app-context';
 import { isDemoPreviewEnabled, type ProductSort, sortLoadedProducts } from '../../lib/demo-preview';
 import type { Product } from '../../lib/qrew-storefront';
 import { useAsync } from '../../lib/use-async';
-import { resolveStoreTitle, useDocumentTitle } from '../../lib/use-document-title';
+import { useDocumentTitle } from '../../lib/use-document-title';
 import { ProductCard } from './ProductCard';
 
 const PAGE_SIZE = 24;
@@ -99,9 +99,7 @@ export function CatalogPage() {
     first.retry();
   }
 
-  const storeTitle = resolveStoreTitle(
-    catalog.state.status === 'ready' ? catalog.state.data.storeName : undefined,
-  );
+  const pageHeading = category ? category : q ? 'Search results' : 'All products';
   const items = first.state.status === 'ready' ? [...first.state.data.items, ...more] : [];
   const displayedItems = demoEnabled ? sortLoadedProducts(items, sort) : items;
   const hasFilters = category !== '' || q !== '';
@@ -109,7 +107,7 @@ export function CatalogPage() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-stone-900">{storeTitle}</h1>
+        <h1 className="text-xl font-bold text-stone-900">{pageHeading}</h1>
         {demoEnabled && items.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <label htmlFor="product-sort" className="font-medium text-stone-700">

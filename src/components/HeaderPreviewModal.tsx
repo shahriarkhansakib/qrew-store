@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import type { HeaderPreviewKind } from '../lib/demo-preview';
 import { DemoApiNotice } from './DemoApiNotice';
+import { ModalDialog } from './ModalDialog';
 
 interface HeaderPreviewModalProps {
   kind: HeaderPreviewKind | null;
@@ -17,31 +18,11 @@ const SAMPLE_WISHLIST_ITEMS = [
  * Collects zero passwords, emails, or OTPs and explains required backend APIs.
  */
 export function HeaderPreviewModal({ kind, onClose }: HeaderPreviewModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (kind) {
-      if (!dialog.open) {
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-        else dialog.setAttribute('open', '');
-      }
-    } else if (dialog.open) {
-      if (typeof dialog.close === 'function') dialog.close();
-      else dialog.removeAttribute('open');
-    }
-  }, [kind]);
-
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: native modal <dialog> handles Escape via showModal()
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="header-preview-title"
+    <ModalDialog
+      open={kind !== null}
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) onClose();
-      }}
+      labelledBy="header-preview-title"
       className="m-auto w-full max-w-md rounded-lg bg-white p-0 text-stone-900 shadow-xl backdrop:bg-stone-900/45"
     >
       {kind === 'signin' && (
@@ -102,13 +83,16 @@ export function HeaderPreviewModal({ kind, onClose }: HeaderPreviewModalProps) {
             ))}
           </ul>
 
-          <div className="flex justify-end border-t border-stone-200 pt-3">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-stone-200 pt-3">
+            <Link to="/" onClick={onClose} className="btn">
+              Continue shopping
+            </Link>
             <button type="button" onClick={onClose} className="btn btn-primary">
               Close preview
             </button>
           </div>
         </div>
       )}
-    </dialog>
+    </ModalDialog>
   );
 }

@@ -8,16 +8,8 @@ import { createCartStore, MAX_LINES, MAX_QUANTITY } from '../../../lib/cart-stor
 import { createCatalogStore } from '../../../lib/catalog-store';
 import type { Product } from '../../../lib/qrew-storefront';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
+import { jsonResponse as json, testConfig as config } from '../../../lib/__tests__/test-helpers';
 import { ProductPage } from '../ProductPage';
-
-const config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const sampleProduct: Product = {
   id: 'p1',

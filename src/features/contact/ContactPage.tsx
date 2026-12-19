@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { BusinessName, DetailValue, useStoreIdentity } from '../../components/TemplateText';
 import { STORE_DETAILS } from '../../lib/store-details';
 import { useDocumentTitle } from '../../lib/use-document-title';
@@ -9,6 +10,12 @@ export function ContactPage() {
 
   return (
     <article className="mx-auto max-w-2xl space-y-6 wrap-break-word text-sm leading-relaxed text-stone-700">
+      <Breadcrumbs
+        items={[
+          { label: 'Shop', to: '/' },
+          { label: 'Contact & delivery', to: '/contact' },
+        ]}
+      />
       <header className="space-y-2 border-b border-stone-200 pb-4">
         <h1 className="text-2xl font-bold text-stone-900">Contact &amp; delivery</h1>
         <p className="rounded-md border border-stone-200 bg-stone-100 p-3 text-xs text-stone-700">

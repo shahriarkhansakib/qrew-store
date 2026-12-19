@@ -1,9 +1,11 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { CartRefreshBanner } from '../../components/CartRefreshBanner';
 import { DemoApiNotice } from '../../components/DemoApiNotice';
 import { DemoCouponBox } from '../../components/DemoCouponBox';
 import { LineStatusNote } from '../../components/LineStatusNote';
 import { Empty } from '../../components/States';
+import { TotalsBreakdown } from '../../components/TotalsBreakdown';
 import { useApp, useCartLines } from '../../lib/app-context';
 import { isBlocking } from '../../lib/cart-refresh';
 import { itemCount, toCheckoutLines, totalMinor } from '../../lib/cart-store';
@@ -214,17 +216,11 @@ export function CheckoutPage() {
         </Link>
       </div>
 
-      <div aria-live="polite" className="text-sm text-stone-600">
-        {refresh.checking && <p>Checking prices and availability…</p>}
-        {!refresh.checking && refresh.unchecked && (
-          <p>
-            We could not check some items.{' '}
-            <button type="button" onClick={refresh.recheck} className="underline">
-              Try again
-            </button>
-          </p>
-        )}
-      </div>
+      <CartRefreshBanner
+        checking={refresh.checking}
+        unchecked={refresh.unchecked}
+        onRetry={refresh.recheck}
+      />
 
       <details
         open={summaryOpen}
@@ -268,20 +264,7 @@ export function CheckoutPage() {
             </li>
           ))}
         </ul>
-        <dl className="space-y-1.5 border-t border-stone-200 p-3 text-sm">
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt className="text-stone-600">Subtotal</dt>
-            <dd>{formattedTotal}</dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt className="text-stone-600">Delivery fee</dt>
-            <dd className="text-stone-600">Charged on delivery</dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-2 font-bold">
-            <dt>Total (items)</dt>
-            <dd>{formattedTotal}</dd>
-          </div>
-        </dl>
+        <TotalsBreakdown formattedTotal={formattedTotal} variant="embedded" />
       </details>
 
       {demoEnabled && (

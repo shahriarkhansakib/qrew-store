@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../../App';
 import { createApi } from '../../../lib/api';
@@ -8,20 +8,11 @@ import { AppContext } from '../../../lib/app-context';
 import { createCartStore, MAX_LINES, MAX_QUANTITY } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
-
-const config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
-}
+import {
+  jsonResponse as json,
+  LocationProbe,
+  testConfig as config,
+} from '../../../lib/__tests__/test-helpers';
 
 function setup(
   initialPath: string,
@@ -83,11 +74,13 @@ describe('CatalogPage', () => {
       });
 
       expect(await screen.findByText('Cotton shirt')).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Tops', level: 1 })).toBeTruthy();
       expect(screen.getByText('Category: Tops')).toBeTruthy();
       expect(screen.getByText(/Search:.*shirt/)).toBeTruthy();
 
       fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
       expect(screen.getByTestId('location').textContent).toBe('/');
+      expect(screen.getByRole('heading', { name: 'All products', level: 1 })).toBeTruthy();
       expect(screen.queryByText('Category: Tops')).toBeNull();
     });
 
@@ -353,6 +346,7 @@ describe('CatalogPage', () => {
       });
 
       expect(await screen.findByText('No products found')).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Search results', level: 1 })).toBeTruthy();
       const clearButtons = screen.getAllByRole('button', { name: 'Clear filters' });
       expect(clearButtons.length).toBe(2);
       fireEvent.click(clearButtons[1] as HTMLElement);
@@ -443,10 +437,11 @@ describe('CatalogPage', () => {
       });
 
       expect(await screen.findByText(/try again in a minute/i)).toBeTruthy();
-      expect(screen.getByRole('heading', { name: 'Shop' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'All products', level: 1 })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Shop' })).toBeTruthy();
 
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-      expect(await screen.findByRole('heading', { name: 'Recovered Shop' })).toBeTruthy();
+      expect(await screen.findByRole('link', { name: 'Recovered Shop' })).toBeTruthy();
       expect(await screen.findByText('No products found')).toBeTruthy();
 
       await waitFor(() =>

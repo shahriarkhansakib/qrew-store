@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { CartRefreshBanner } from '../../components/CartRefreshBanner';
 import { DemoApiNotice } from '../../components/DemoApiNotice';
 import { DemoCouponBox } from '../../components/DemoCouponBox';
 import { LineStatusNote } from '../../components/LineStatusNote';
 import { ProductImage } from '../../components/ProductImage';
 import { QuantityInput } from '../../components/QuantityInput';
 import { Empty } from '../../components/States';
+import { TotalsBreakdown } from '../../components/TotalsBreakdown';
 import { useApp, useCartLines } from '../../lib/app-context';
 import { isBlocking } from '../../lib/cart-refresh';
 import { totalMinor } from '../../lib/cart-store';
@@ -80,17 +82,12 @@ export function CartPage() {
           )}
         </div>
       </div>
-      <div aria-live="polite" className="mt-1 text-sm text-stone-600">
-        {refresh.checking && <p>Checking prices and availability…</p>}
-        {!refresh.checking && refresh.unchecked && (
-          <p>
-            We could not check some items.{' '}
-            <button type="button" onClick={refresh.recheck} className="underline">
-              Try again
-            </button>
-          </p>
-        )}
-      </div>
+      <CartRefreshBanner
+        checking={refresh.checking}
+        unchecked={refresh.unchecked}
+        onRetry={refresh.recheck}
+        className="mt-1 text-sm text-stone-600"
+      />
       <ul className="mt-4 divide-y divide-stone-200 rounded-lg border border-stone-200 bg-white">
         {lines.map((line) => {
           const problem = lineErrors[line.variantId];
@@ -139,20 +136,7 @@ export function CartPage() {
         })}
       </ul>
 
-      <dl className="mt-4 space-y-1.5 rounded-lg border border-stone-200 bg-white p-3 text-sm">
-        <div className="flex flex-wrap justify-between gap-2">
-          <dt className="text-stone-600">Subtotal</dt>
-          <dd>{formattedTotal}</dd>
-        </div>
-        <div className="flex flex-wrap justify-between gap-2">
-          <dt className="text-stone-600">Delivery fee</dt>
-          <dd className="text-stone-600">Charged on delivery</dd>
-        </div>
-        <div className="flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-2 text-base font-bold">
-          <dt>Total (items)</dt>
-          <dd>{formattedTotal}</dd>
-        </div>
-      </dl>
+      <TotalsBreakdown formattedTotal={formattedTotal} variant="card" />
       <p className="mt-1 text-xs text-stone-600">
         The final total is confirmed when you place the order.
       </p>

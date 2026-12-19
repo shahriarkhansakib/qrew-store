@@ -11,7 +11,8 @@ breakdown, "Continue shopping", inline "Clear cart" confirmation, and a link to 
   thumbnails in both `CartPage.tsx` and `CartDrawer.tsx` render via `ProductImage`
   (`src/components/ProductImage.tsx`) so imageless or broken items show the mountain-and-sun SVG
   placeholder instead of an empty box.
-- Totals use `totalMinor` (integer minor units) and are shown with `formatPrice` as a 3-row breakdown
+- Totals use `totalMinor` (integer minor units) and render through shared `TotalsBreakdown`
+  (`src/components/TotalsBreakdown.tsx`, `variant="card"`) with `formatPrice` as a 3-row breakdown
   (`Subtotal`, `Delivery fee: Charged on delivery`, and `Total (items)`).
 - When `isDemoPreviewEnabled(config)` (`src/lib/demo-preview.ts`) is true, `CartPage.tsx` renders a
   separate dashed demo block below the real `<dl>` containing `DemoCouponBox` (`DEMO10` 10% sample
@@ -21,13 +22,14 @@ breakdown, "Continue shopping", inline "Clear cart" confirmation, and a link to 
   1 and 20) and lets the box be cleared while typing; **Remove** deletes the line.
 - **Clear cart** uses an inline confirmation ("Cancel" / "Confirm clear", no `window.confirm`) to
   empty the cart and `localStorage`.
-- `CartDrawer.tsx` (`src/components/`) uses a native `<dialog>` with `showModal()` opened from the
-  header `"Cart (N)"` link on non-`/cart` and non-`/checkout` routes (keeping the link real for
-  middle-click/no-JS). Totals in the drawer are labeled as estimated until refreshed on `/cart` or
-  `/checkout`.
+- `CartDrawer.tsx` (`src/components/`) wraps a native `<dialog>` via shared `ModalDialog`
+  (`src/components/ModalDialog.tsx`) opened from the header `"Cart (N)"` link on non-`/cart` and
+  non-`/checkout` routes (keeping the link real for middle-click/no-JS). Totals in the drawer are
+  labeled as estimated until refreshed on `/cart` or `/checkout`.
 - Checkout links here with router state `{ lineErrors }` (by variant id); `parseLineErrors` shows them
   under the matching lines ("Only 1 left", "may no longer be sold").
-- On open, `useCartRefresh()` (`src/lib/use-cart-refresh.ts`) re-fetches each line's product once, saves
+- On open, `useCartRefresh()` (`src/lib/use-cart-refresh.ts`) re-fetches each line's product once,
+  surfaces progress via shared `CartRefreshBanner` (`src/components/CartRefreshBanner.tsx`), saves
   changed prices into the cart and marks lines: price changed (old and new price shown), gone (product
   or variant missing) or sold out. Gone and sold-out lines block **Checkout** until removed. A failed
   fetch only shows "could not check" with Try again and does not block.

@@ -9,17 +9,12 @@ import { createCatalogStore } from '../../../lib/catalog-store';
 import { clearAttempt } from '../../../lib/idempotency';
 import { loadReceipt, RECEIPT_STORAGE_KEY } from '../../../lib/receipt-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
+import { jsonResponse as json, testConfig as config } from '../../../lib/__tests__/test-helpers';
 import { CheckoutPage } from '../CheckoutPage';
 import { clearSavedDetails, SAVED_DETAILS_KEY, saveDetails } from '../saved-details';
 import type { TurnstileApi } from '../turnstile-loader';
 
 type Options = Parameters<TurnstileApi['render']>[1];
-
-const config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
 
 const shirt = {
   variantId: 'v1',
@@ -31,8 +26,6 @@ const shirt = {
   imageUrl: null,
 };
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const apiError = (status: number, code: string, details: unknown[] = []) =>
   json({ error: { code, message: 'server text', details, requestId: 'r1' } }, status);
 const placed = () =>

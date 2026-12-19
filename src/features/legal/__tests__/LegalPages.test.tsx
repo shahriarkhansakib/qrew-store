@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Layout } from '../../../components/Layout';
@@ -8,17 +8,9 @@ import { AppContext } from '../../../lib/app-context';
 import { createCartStore } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
+import { jsonResponse as json, testConfig as config } from '../../../lib/__tests__/test-helpers';
 import { PrivacyPage } from '../PrivacyPage';
 import { TermsPage } from '../TermsPage';
-
-const config = {
-  apiUrl: 'https://api.example.test/v1',
-  storefrontKey: 'pk_live_placeholder',
-  turnstileSiteKey: 'site',
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 function setup(initialPath: string, catalogResponse: Response | Error | Promise<Response>) {
   const fetchMock = vi.fn(() => {
@@ -57,6 +49,10 @@ describe('Legal pages (/privacy and /terms)', () => {
       setup('/privacy', json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
 
       expect(await screen.findByRole('heading', { name: 'Privacy policy' })).toBeTruthy();
+      const breadcrumbs = screen.getByRole('navigation', { name: 'Breadcrumbs' });
+      expect(within(breadcrumbs).getByRole('link', { name: 'Shop' }).getAttribute('href')).toBe(
+        '/',
+      );
       expect((await screen.findAllByText('Example Demo Shop')).length).toBeGreaterThan(0);
       expect(screen.getByText(/Mobile phone number/i)).toBeTruthy();
       expect(screen.getByText(/Delivery address/i)).toBeTruthy();
@@ -75,6 +71,10 @@ describe('Legal pages (/privacy and /terms)', () => {
       setup('/terms', json({ storeName: 'Example Demo Shop', currency: 'BDT', categories: [] }));
 
       expect(await screen.findByRole('heading', { name: 'Terms of sale' })).toBeTruthy();
+      const breadcrumbs = screen.getByRole('navigation', { name: 'Breadcrumbs' });
+      expect(within(breadcrumbs).getByRole('link', { name: 'Shop' }).getAttribute('href')).toBe(
+        '/',
+      );
       expect((await screen.findAllByText('Example Demo Shop')).length).toBeGreaterThan(0);
       expect(screen.getByText(/pay in cash when your order is delivered/i)).toBeTruthy();
       expect(screen.getByText('BDT')).toBeTruthy();
@@ -100,6 +100,10 @@ describe('Legal pages (/privacy and /terms)', () => {
       );
 
       expect(await screen.findByRole('heading', { name: 'Privacy policy' })).toBeTruthy();
+      const breadcrumbs = screen.getByRole('navigation', { name: 'Breadcrumbs' });
+      expect(within(breadcrumbs).getByRole('link', { name: 'Shop' }).getAttribute('href')).toBe(
+        '/',
+      );
       expect((await screen.findAllByText('Example Demo Shop')).length).toBeGreaterThan(0);
 
       fireEvent.click(screen.getAllByRole('link', { name: 'Terms of sale' })[0] as HTMLElement);

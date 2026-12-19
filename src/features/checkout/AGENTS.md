@@ -15,17 +15,18 @@ delivery) section, the Turnstile human check, links to `/terms` and `/privacy`, 
 - `saved-details.ts` manages opt-in `localStorage` persistence (`qrew-store.delivery-details`) for
   name, phone, district and address only (never `note`). The checkbox is unchecked by default, saves
   only after a successful checkout, and "Forget saved details" clears the key.
-- `useCartRefresh()` re-checks prices and availability when the page opens (same logic as the cart).
+- `useCartRefresh()` re-checks prices and availability when the page opens (same logic as the cart),
+  rendered via shared `CartRefreshBanner` (`src/components/CartRefreshBanner.tsx`).
   The order summary uses a `<details>` element keeping the item count and total visible in `<summary>`,
-  with `Subtotal`, `Delivery fee: Charged on delivery`, and `Total (items)` below the items, and
-  auto-expands if any line is blocking or has a stock error. Above Turnstile, a static Payment method
-  card identifies Cash on delivery (COD). Place order is disabled while this check runs, and gone or
-  sold-out lines show a Remove button and block it until removed.
+  with shared `TotalsBreakdown` (`src/components/TotalsBreakdown.tsx`, `variant="embedded"`) below the
+  items, and auto-expands if any line is blocking or has a stock error. Above Turnstile, a static
+  Payment method card identifies Cash on delivery (COD). Place order is disabled while this check runs,
+  and gone or sold-out lines show a Remove button and block it until removed.
 - When `isDemoPreviewEnabled(config)` (`src/lib/demo-preview.ts`) is true, `CheckoutPage.tsx` adds a
   separate dashed demo estimate box below `<details>` (`DemoCouponBox` for `DEMO10` + district-based
   `demoDeliveryFeeMinor` + demo estimated grand total + `DemoApiNotice`) and three `type="button"`
-  triggers (`bKash (Demo)`, `Nagad (Demo)`, `Card (Demo)`) opening `PaymentPreviewModal.tsx` (native
-  `<dialog>` with `showModal()`, `DemoApiNotice`, and zero credential inputs). None of these controls
+  triggers (`bKash (Demo)`, `Nagad (Demo)`, `Card (Demo)`) opening `PaymentPreviewModal.tsx` (using
+  shared `ModalDialog`, `DemoApiNotice`, and zero credential inputs). None of these controls
   submit the form or alter the `POST /checkout` request payload.
 - `CheckoutPage.tsx` gets the key from `keyForOrder` (`src/lib/idempotency.ts`: kept in `sessionStorage`,
   reused while cart and details are unchanged, new when they change), calls `api.checkout`, and on

@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Breadcrumbs } from '../../components/Breadcrumbs';
 import { DemoApiNotice } from '../../components/DemoApiNotice';
 import { NotFoundPage } from '../../components/NotFoundPage';
 import { useApp } from '../../lib/app-context';
@@ -99,6 +100,12 @@ function TrackOrderView() {
 
   return (
     <section className="mx-auto max-w-xl">
+      <Breadcrumbs
+        items={[
+          { label: 'Shop', to: '/' },
+          { label: 'Track order', to: '/track' },
+        ]}
+      />
       <h1 className="text-2xl font-bold">Track order</h1>
       <p className="mt-1 text-sm text-stone-600">
         Preview how guests check live order progress after placing a cash-on-delivery order.
@@ -223,6 +230,12 @@ function TrackOrderView() {
           </p>
         </div>
       )}
+
+      <div className="mt-6">
+        <Link to="/" className="btn">
+          Continue shopping
+        </Link>
+      </div>
     </section>
   );
 }
