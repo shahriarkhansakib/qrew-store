@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe('Layout and navigation', () => {
   describe('happy paths', () => {
-    it('shows unified top bar and dark category strip on /, with Sign In and Wishlist demo dialogs', async () => {
+    it('shows unified top bar and Layer 2 category strip on /, with Sign In and Wishlist demo dialogs', async () => {
       setup(
         '/',
         jsonResponse({
@@ -78,9 +78,10 @@ describe('Layout and navigation', () => {
       // Single unified searchbox in the top bar (no duplicate searchbox in CatalogPage).
       expect(screen.getAllByRole('searchbox')).toHaveLength(1);
 
-      // Dark category navigation bar appears on / with All + shop categories.
+      // Layer 2 category navigation bar appears on / with All + shop categories.
       const nav = screen.getByRole('navigation', { name: 'Categories' });
       expect(nav.querySelector('a[href="/"]')?.textContent).toBe('All');
+      expect(nav.querySelector('a[href="/"]')?.getAttribute('aria-current')).toBe('page');
       expect(nav.querySelector('a[href="/?category=Tops"]')?.textContent).toBe('Tops');
       expect(nav.querySelector('a[href="/?category=Caps"]')?.textContent).toBe('Caps');
 
@@ -120,15 +121,35 @@ describe('Layout and navigation', () => {
       expect(previewDialog.open).toBe(false);
     });
 
-    it('shows the dark category bar on browsing and info pages and hides it on /cart', async () => {
-      for (const route of ['/products/p1', '/track', '/contact', '/privacy', '/terms']) {
+    it('swaps Layer 2 from Categories to contextual breadcrumbs/sub-navs on non-home routes', async () => {
+      for (const route of [
+        '/products/p1',
+        '/track',
+        '/cart',
+        '/order/1001',
+        '/contact',
+        '/privacy',
+        '/terms',
+      ]) {
         setup(
           route,
           jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
         );
-        expect(await screen.findByRole('navigation', { name: 'Categories' })).toBeTruthy();
+        expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
+        expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
+        expect(screen.getAllByRole('navigation', { name: 'Breadcrumbs' })).toHaveLength(1);
         cleanup();
       }
+
+      setup(
+        '/track',
+        jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
+      );
+      expect(await screen.findByRole('navigation', { name: 'Track order views' })).toBeTruthy();
+      expect(
+        screen.getByRole('link', { name: 'Track by number' }).getAttribute('aria-current'),
+      ).toBe('page');
+      cleanup();
 
       setup(
         '/cart',
@@ -138,6 +159,7 @@ describe('Layout and navigation', () => {
       expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
       expect(document.title).toBe('Cart — Example Demo Shop');
       expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
+      expect(screen.getByText('0 items')).toBeTruthy();
 
       const input = screen.getByPlaceholderText('Search products');
       fireEvent.change(input, { target: { value: '  cotton shirt  ' } });
@@ -167,16 +189,31 @@ describe('Layout and navigation', () => {
   });
 
   describe('edge cases', () => {
-    it('omits the dark category bar on checkout funnel routes and on /track when demoPreview is false', async () => {
-      for (const route of ['/checkout', '/order/1001']) {
-        setup(
-          route,
-          jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
-        );
-        expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
-        expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
-        cleanup();
-      }
+    it('renders checkout steps in Layer 2 on /checkout, order breadcrumb on /order/:id, and hides Layer 2 on /track when demoPreview is false', async () => {
+      setup(
+        '/checkout',
+        jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
+      );
+      expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
+      expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
+      const stepsNav = screen.getByRole('navigation', { name: 'Checkout steps' });
+      expect(within(stepsNav).getByRole('link', { name: 'Cart' }).getAttribute('href')).toBe(
+        '/cart',
+      );
+      expect(within(stepsNav).getByText('Checkout').getAttribute('aria-current')).toBe('step');
+      expect(within(stepsNav).getByText('Confirmation')).toBeTruthy();
+      cleanup();
+
+      setup(
+        '/order/1001',
+        jsonResponse({ storeName: 'Example Demo Shop', currency: 'BDT', categories: ['Tops'] }),
+      );
+      expect(await screen.findByRole('link', { name: 'Example Demo Shop' })).toBeTruthy();
+      expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
+      const orderCrumbs = screen.getByRole('navigation', { name: 'Breadcrumbs' });
+      expect(within(orderCrumbs).getByRole('link', { name: 'Order #1001' })).toBeTruthy();
+      expect(document.querySelector('header')?.className).toContain('print:hidden');
+      cleanup();
 
       setup(
         '/track',
@@ -186,6 +223,8 @@ describe('Layout and navigation', () => {
       );
       expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
       expect(screen.queryByRole('navigation', { name: 'Categories' })).toBeNull();
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumbs' })).toBeNull();
+      expect(screen.queryByRole('navigation', { name: 'Track order views' })).toBeNull();
       cleanup();
 
       setup(

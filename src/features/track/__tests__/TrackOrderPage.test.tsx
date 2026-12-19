@@ -8,6 +8,7 @@ import { AppContext } from '../../../lib/app-context';
 import type { Config } from '../../../lib/config';
 import { createCartStore } from '../../../lib/cart-store';
 import { createCatalogStore } from '../../../lib/catalog-store';
+import { saveReceipt } from '../../../lib/receipt-store';
 import { MemoryStorage } from '../../../lib/__tests__/memory-storage';
 import {
   jsonResponse as json,
@@ -41,6 +42,7 @@ function setup(initialPath: string, demoPreview = true) {
 
 afterEach(() => {
   cleanup();
+  globalThis.sessionStorage?.clear();
   vi.unstubAllGlobals();
 });
 
@@ -87,6 +89,39 @@ describe('TrackOrderPage', () => {
       fireEvent.click(orderTrackLink);
       expect(screen.getByTestId('location').textContent).toBe('/track?order=2048');
       expect((screen.getByLabelText('Order number') as HTMLInputElement).value).toBe('2048');
+    });
+
+    it('switches between Track by number and Recent orders views via Layer 2 tabs', () => {
+      setup('/track');
+
+      const viewsNav = screen.getByRole('navigation', { name: 'Track order views' });
+      fireEvent.click(within(viewsNav).getByRole('link', { name: 'Recent orders' }));
+
+      expect(screen.getByTestId('location').textContent).toBe('/track?view=recent');
+      expect(screen.getByRole('heading', { name: 'Recent orders' })).toBeTruthy();
+      expect(screen.getByText('No recent orders yet')).toBeTruthy();
+
+      saveReceipt({
+        orderNumber: 4042,
+        totalMinor: 120000,
+        currency: 'BDT',
+        lines: [
+          {
+            productName: 'Cotton Shirt',
+            variantLabel: 'L',
+            quantity: 1,
+            priceMinor: 120000,
+            currency: 'BDT',
+          },
+        ],
+      });
+
+      cleanup();
+      setup('/track?view=recent');
+      expect(screen.getByText('Order #4042')).toBeTruthy();
+      fireEvent.click(screen.getByRole('link', { name: 'Track this order' }));
+      expect(screen.getByTestId('location').textContent).toBe('/track?order=4042');
+      expect((screen.getByLabelText('Order number') as HTMLInputElement).value).toBe('4042');
     });
   });
 

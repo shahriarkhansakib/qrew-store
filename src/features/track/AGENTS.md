@@ -12,8 +12,10 @@ mobile lookup form that renders a fictional 4-step status timeline (`Pending →
 - Prefills the order-number field from `?order=` when navigated from `/order/:orderNumber`.
 - Validates a numeric order number (`/^\d+$/`, ignoring an optional leading `#`) and, when filled
   in, a Bangladesh mobile number via `normalizePhone` (`src/lib/phone.ts`).
-- Renders `Breadcrumbs` (`Shop / Track order`) inside the centered container and shows a **Continue
-  shopping** link to `/` below the sample status timeline after lookup submission.
+- Reads `?view=recent` to switch between the order-number lookup form (`Track by number`, default)
+  and the session-scoped `Recent orders` view (`src/lib/receipt-store.ts`), driven by the Layer 2
+  contextual sub-nav tabs (`src/components/SecondaryNavBar.tsx`), and shows a **Continue shopping**
+  link to `/` after lookup submission or in the empty recent-orders state.
 - Renders `DemoApiNotice` (`src/components/DemoApiNotice.tsx`) explaining that Qrew's Storefront
   API has no public guest order-status lookup endpoint yet, and displays purely fictional status
   steps without network calls or personal data.

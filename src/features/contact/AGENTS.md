@@ -12,8 +12,9 @@ missed delivery policy, and cancellation/return instructions.
   `STORE_DETAILS` in `src/lib/store-details.ts`, the single source shared with `/privacy`, `/terms`,
   and the footer in `Layout.tsx`.
 - Linked from the footer in `Layout.tsx`, the legal navigation bar in `LegalLayout.tsx`, and the
-  post-order help note on `/order/:orderNumber`. Renders `Breadcrumbs` (`Shop / Contact & delivery`)
-  inside the centered container and keeps its bottom `Back to shop` link for long-scroll convenience.
+  post-order help note on `/order/:orderNumber`. The `Shop / Contact & delivery` breadcrumb is
+  rendered by Layer 2 (`src/components/SecondaryNavBar.tsx`), while the page keeps its bottom
+  `Back to shop` link for long-scroll convenience.
 
 ## Why
 Shoppers look for contact and delivery rules directly rather than digging inside legal policies.
